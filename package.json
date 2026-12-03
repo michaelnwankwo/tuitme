@@ -1,0 +1,42 @@
+{
+  "name": "tuitme",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TuitMe \u2014 tutor matching and a storage-safe campus study hall",
+  "scripts": {
+    "dev": "next dev --hostname 0.0.0.0",
+    "build": "next build",
+    "start": "next start --hostname 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test:domain": "tsx scripts/domain-test.ts",
+    "test:storage": "NODE_OPTIONS=--conditions=react-server tsx scripts/storage-test.ts",
+    "test:integration": "node scripts/integration-test.mjs",
+    "test:ui": "node scripts/ui-test.mjs"
+  },
+  "dependencies": {
+    "clsx": "2.1.1",
+    "lucide-react": "0.468.0",
+    "next": "16.5.0",
+    "react": "19.2.1",
+    "react-dom": "19.2.1",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "autoprefixer": "10.4.20",
+    "esbuild": "0.28.1",
+    "eslint": "9.39.1",
+    "eslint-config-next": "16.5.0",
+    "playwright": "1.65.2",
+    "postcss": "8.5.34",
+    "tailwindcss": "3.4.17",
+    "tsx": "4.21.0",
+    "typescript": "5.7.2"
+  },
+  "overrides": {
+    "esbuild": "0.28.1"
+  }
+}

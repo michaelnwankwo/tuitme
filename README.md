@@ -1,0 +1,135 @@
+# TuitMe
+
+**Find your people. Learn better.**
+
+TuitMe is a calm, mobile-first campus tutor-matching and study-hall application. It supports student, tutor, and dual-role accounts; unique matric/student ID verification; course-based tutor discovery; a guarded session-request lifecycle; and a text-only Study Hall that permanently clears unpinned posts every Monday at 00:00 WAT.
+
+## Run immediately
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000` and choose **One-tap demo login**.
+
+- Demo email: `demo@tuitme.app`
+- Demo password: `DemoPass123!`
+- Seeded tutor accounts use the same password.
+- No Supabase keys, external database, CDN assets, or media services are required.
+
+For a production-mode local run:
+
+```bash
+npm run build
+npm start
+```
+
+Set a strong `TUITME_SESSION_SECRET` in the environment before any non-local deployment. See `.env.example`.
+
+## What is included
+
+### Identity and roles
+
+- Full registration with name, email, password, matric/student ID, institution, department, level, and initial role.
+- `UPPER(TRIM(...))` matric normalization and case-insensitive uniqueness.
+- Validation for campus formats such as `ESUT/2023/104920` and `UNILAG-210805`, plus `DEMO-*` and `TEST-*` IDs.
+- Clear **ID Verified** and **Pending Verification** states.
+- One-tap local verification for frictionless testing.
+- Persistent Student/Tutor mode switch. A single-role user who enters the other mode becomes a dual-role user without logging out.
+
+### Matching and sessions
+
+- Verified tutor discovery with course/topic/department search, subject autocomplete, meetup filters, price filters, and availability filters.
+- Tutor bio, course tags, meetup modes, campus spot, free peer-help badge, or custom hourly rate.
+- Session requests with date, time, duration, topic, and a specific note.
+- Server-enforced transitions: `pending → accepted/declined → completed`, plus requester cancellation.
+- Contact and meetup details are omitted from API responses until acceptance.
+
+### Weekly Study Hall
+
+- Verified members only.
+- Shoutout, Need a Tutor, and Offering Help posts.
+- Text only, maximum 280 characters, with optional/required course tags.
+- Live weekly reset countdown and cycle progress.
+- Seven-second polling, focus refresh, and cross-tab BroadcastChannel updates.
+- Expired rows are filtered and permanently removed on every server read/write path.
+- Pinned admin/system notices survive cleanup.
+- Offering Help posts include a direct **Request Session** action.
+
+## Architecture
+
+- **Framework:** Next.js 16 App Router, React 19, TypeScript.
+- **Styling:** Tailwind CSS with a custom White & Burgundy editorial design system.
+- **Icons:** Lucide.
+- **Local runtime:** server-only repository with seeded data and atomic JSON persistence in `data/runtime.json`.
+- **Authentication:** salted `scrypt` password hashes and signed HTTP-only session cookies.
+- **Production database contract:** Supabase/Postgres SQL with RLS, transition triggers, contact-reveal function, Realtime publication, and `pg_cron` cleanup.
+
+The local repository is intentionally isolated in `lib/server/db.ts`; UI components and route handlers do not depend on filesystem details. The included app is fully functional as a single-instance local deployment. For a hosted multi-user deployment, use the included Supabase schema with a Supabase implementation of that repository boundary and configure a strong session secret.
+
+### Important files
+
+```text
+app/api/                  Route handlers
+components/               App shell, views, dialogs, design-system primitives
+lib/server/               Auth, persistence, validation, security serializers
+lib/client/               Browser API helper and hooks
+lib/types.ts              Shared domain model
+lib/utils.ts              Matric, formatting, and WAT weekly-cycle logic
+supabase/migrations/      Schema, RLS, triggers, functions, cleanup schedule
+supabase/seed.sql         Supabase seed data
+scripts/                  Domain, storage, API, and browser verification
+artifacts/                Browser-test screenshots
+```
+
+## Weekly reset semantics
+
+Africa/Lagos is WAT (UTC+1) year-round. The application computes the next **strictly future** Monday 00:00 in that timezone. In UTC this is Sunday 23:00.
+
+- Local reads/writes call the same purge path and persist the deletion.
+- `general_messages` has an absolute `expires_at` timestamp.
+- The SQL trigger forces unpinned posts into the current weekly cycle.
+- SQL RLS excludes expired rows.
+- `purge_expired_hall_messages()` permanently deletes expired, unpinned rows.
+- The Supabase cron expression is `0 23 * * 0` in UTC.
+
+## Verification and test commands
+
+```bash
+npm run lint             # ESLint
+npm run typecheck        # Strict TypeScript
+npm run test:domain      # Matric + WAT reset boundary tests
+npm run test:storage     # Permanent purge + pinned preservation
+npm run build            # Production build
+```
+
+API and browser tests expect a running server:
+
+```bash
+npm run dev
+npm run test:integration # 33 API/security/lifecycle checks
+npm run test:ui          # 15 Playwright browser checks
+```
+
+The browser suite captures landing, student dashboard, tutor dashboard, request dialog, Study Hall, sessions, and mobile profile screenshots in `artifacts/`.
+
+## Supabase files
+
+1. Create a Supabase project.
+2. Run `supabase/migrations/202612030001_tuitme_init.sql`.
+3. Run `supabase/seed.sql` for demo data.
+4. Confirm the `tuitme-weekly-hall-purge` job in `cron.job`.
+5. Change all seeded passwords before using a hosted environment.
+
+The production one-tap SQL function is deliberately restricted to `DEMO-*` and `TEST-*` IDs. Real campus IDs remain pending for an administrative/registrar verification process. The local self-verification route is explicitly labeled as a testing convenience in the UI.
+
+## Security notes
+
+- Public profile serializers exclude email and matric ID.
+- Email is returned only inside an accepted/completed request's participant contact object.
+- Request updates are participant-checked and transition-guarded on the server.
+- RLS mirrors those boundaries in the Supabase schema.
+- Hall content is rendered as text, never HTML.
+- Cookies are HTTP-only, SameSite=Lax, and Secure in production.
+- The local JSON store is for a single Node process; use the Postgres deployment path for multi-instance hosting.
