@@ -26,8 +26,9 @@ import type {
 type ToastState = { message: string; tone: "success" | "error" } | null;
 type RequestTarget = { tutor: PublicProfile | TutorCard; courseCode?: string } | null;
 
-export function TuitMeApp() {
+export function TuitMeApp({ forceIntro = false }: { forceIntro?: boolean }) {
   const [user, setUser] = useState<UserProfile | null | undefined>(undefined);
+  const [introVisible, setIntroVisible] = useState(forceIntro);
   const [view, setView] = useState<AppView>("dashboard");
   const [mode, setMode] = useState<ActiveMode>("student");
   const [requests, setRequests] = useState<MatchRequestView[]>([]);
@@ -168,11 +169,20 @@ export function TuitMeApp() {
     restorePreferredMode(authenticatedUser);
     setUser(authenticatedUser);
     setView(isNew ? "profile" : "dashboard");
+    if (forceIntro) {
+      setIntroVisible(false);
+      window.history.replaceState(null, "", "/");
+    }
     notify(
       isNew
         ? "Welcome to TuitMe. Verify your campus ID to unlock the full workspace."
         : `Welcome back, ${authenticatedUser.fullName.split(" ")[0]}.`
     );
+  }
+
+  function openWorkspaceFromIntro() {
+    setIntroVisible(false);
+    window.history.replaceState(null, "", "/");
   }
 
   async function handleLogout() {
@@ -283,6 +293,16 @@ export function TuitMeApp() {
 
   if (user === null) {
     return <Landing onAuthenticated={handleAuthenticated} />;
+  }
+
+  if (introVisible) {
+    return (
+      <Landing
+        isAuthenticated
+        onOpenWorkspace={openWorkspaceFromIntro}
+        onAuthenticated={handleAuthenticated}
+      />
+    );
   }
 
   return (

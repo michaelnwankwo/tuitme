@@ -20,7 +20,7 @@ function pass(label) {
   console.log(`[PASS] ${label}`);
 }
 
-await page.goto(baseUrl, { waitUntil: "networkidle" });
+await page.goto(`${baseUrl}/intro`, { waitUntil: "networkidle" });
 await page.locator("h1").filter({ hasText: "Matric-verified peer tutoring" }).waitFor();
 assert.match(await page.locator("h1").first().innerText(), /Matric-verified peer tutoring/);
 pass("Landing page hydrates with the White & Burgundy editorial hero");
@@ -31,6 +31,13 @@ await page.getByText("Student workspace", { exact: true }).waitFor({ timeout: 15
 assert.match(await page.locator("h1").first().innerText(), /Adaeze/);
 assert.equal(await page.getByRole("button", { name: "Student", exact: true }).getAttribute("aria-pressed"), "true");
 pass("One-tap demo enters the verified student workspace");
+
+await page.goto(`${baseUrl}/intro`, { waitUntil: "networkidle" });
+await page.locator("h1").filter({ hasText: "Matric-verified peer tutoring" }).waitFor();
+await page.getByRole("button", { name: /Open my workspace/i }).click();
+await page.getByText("Student workspace", { exact: true }).waitFor({ timeout: 15000 });
+assert.equal(new URL(page.url()).pathname, "/");
+pass("Dedicated /intro route stays available to signed-in users");
 await page.screenshot({ path: "artifacts/dashboard-student.png", fullPage: true });
 
 await page.locator("aside").getByRole("button", { name: /Find a tutor/i }).click();

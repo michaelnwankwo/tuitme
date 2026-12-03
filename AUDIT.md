@@ -2,7 +2,7 @@
 
 Date: 2026-12-03  
 Runtime verified: Next.js 16.5.0 production build and development server  
-Result: **58 automated domain/API/browser checks passed**, plus lint, typecheck, production build, and dependency audit.
+Result: **59 automated domain/API/browser checks passed**, plus lint, typecheck, production build, and dependency audit.
 
 ## [PASS] Types & Imports
 
@@ -12,14 +12,31 @@ Result: **58 automated domain/API/browser checks passed**, plus lint, typecheck,
 - All route handlers and client views are present; no `TODO`, `FIXME`, placeholder implementation, or unfinished-marker strings were found in `app`, `components`, `lib`, `supabase`, or `scripts`.
 - `npm audit` — zero known vulnerabilities after pinning the patched transitive `esbuild` version.
 
-## [PASS] White & Burgundy UI Consistency
+## [PASS] White & Burgundy Theme
 
 - Shared Tailwind tokens use alabaster/warm-white canvases, stone borders, deep burgundy CTAs, rose-tint active states, and charcoal typography.
 - Academic editorial headings use a serif stack; controls and body copy use a calm sans-serif stack.
 - Desktop sidebar, persistent header role switch, mobile bottom navigation, cards, dialogs, badges, skeletons, and empty states all use the same primitives.
-- Playwright exercised the landing page, student dashboard, tutor dashboard, discovery, request dialog, Study Hall, sessions, profile, and 390px mobile layout.
+- Playwright exercised `/intro` for anonymous and signed-in visitors, the root auth gate, student dashboard, tutor dashboard, discovery, request dialog, Study Hall, sessions, profile, and 390px mobile layout.
 - Browser run completed with **no page errors and no console errors**.
 - Screenshots are stored in `artifacts/`.
+
+## [PASS] Concise Scannable Copy
+
+- Replaced the oversized decorative landing hero and four secondary marketing sections with one compact hero and exactly three capability cards.
+- Added a stable `/intro` route so the landing page does not disappear for users with an existing session. Authenticated visitors get an "Open my workspace" action; new signups retain the profile-verification handoff.
+- Removed the repeated "How it works", Study Hall detail, dual-role explainer, and bottom CTA sections plus secondary navigation/footer links.
+- Kept the Matric-verified value proposition, weekly auto-clearing Study Hall note, create-account/sign-in paths, and One-Tap Demo.
+- Desktop 1440px: the primary CTA is visible at y=404–452px; the full landing fits within the 1000px viewport with no horizontal overflow.
+- Mobile 390px: both entry CTAs are visible at y=434–542px; the page has no horizontal overflow (`scrollWidth = 390`).
+- `scripts/ui-test.mjs` now checks the concise Matric-verified headline.
+
+## [PASS] Auth & Demo Flows Intact
+
+- Existing `/api/auth/demo`, `/api/auth/login`, and `/api/auth/register` calls are unchanged.
+- Matric normalization/validation, role selection, password validation, dialog switching, loading states, and error handling remain wired.
+- One-Tap Demo still enters the verified student workspace.
+- Registration still lands on pending verification, and one-tap verification still unlocks the account.
 
 ## [PASS] Matric ID & Dual-Role Security
 
@@ -62,7 +79,7 @@ Result: **58 automated domain/API/browser checks passed**, plus lint, typecheck,
 | `npm run test:domain` | 7 checks passed |
 | `npm run test:storage` | 3 checks passed |
 | `npm run test:integration` | 33 checks passed |
-| `npm run test:ui` | 15 checks passed |
-| **Total** | **58 checks passed** |
+| `npm run test:ui` | 16 checks passed |
+| **Total** | **59 checks passed** |
 
-The API suite was run against the optimized `next start` production server. The browser suite was run against both development and production servers. Supabase SQL was statically reviewed but not executed against a hosted Supabase project because this delivery intentionally runs without external credentials.
+The API suite was run against the optimized `next start` production server. The browser suite was run against both development and production servers. The Supabase migrations and seed were also executed against a disposable PostgreSQL 17 database with Supabase-compatible Auth/role stubs; 34 SQL assertions passed. They were not applied to a hosted Supabase project because this delivery intentionally runs without external credentials.

@@ -1,0 +1,289 @@
+From 65402a698a1a25fc6cb5bbbf6bd6844bb3d29b53 Mon Sep 17 00:00:00 2001
+From: Ergo <ergo@localhost>
+Date: Thu, 3 Dec 2026 21:21:21 +0000
+Subject: [PATCH] Restore a stable concise intro route
+
+---
+ AUDIT.md                  | 29 +++++++++++++++++++++------
+ README.md                 | 25 +++++++++++++++--------
+ app/intro/page.tsx        | 11 ++++++++++
+ components/landing.tsx    | 42 +++++++++++++++++++++++++++++----------
+ components/tuitme-app.tsx | 22 +++++++++++++++++++-
+ scripts/ui-test.mjs       |  9 ++++++++-
+ 6 files changed, 111 insertions(+), 27 deletions(-)
+ create mode 100644 app/intro/page.tsx
+
+diff --git a/AUDIT.md b/AUDIT.md
+index f4055ea..5a2d609 100644
+--- a/AUDIT.md
++++ b/AUDIT.md
+@@ -2,7 +2,7 @@
+ 
+ Date: 2026-12-03  
+ Runtime verified: Next.js 16.5.0 production build and development server  
+-Result: **58 automated domain/API/browser checks passed**, plus lint, typecheck, production build, and dependency audit.
++Result: **59 automated domain/API/browser checks passed**, plus lint, typecheck, production build, and dependency audit.
+ 
+ ## [PASS] Types & Imports
+ 
+@@ -12,15 +12,32 @@ Result: **58 automated domain/API/browser checks passed**, plus lint, typecheck,
+ - All route handlers and client views are present; no `TODO`, `FIXME`, placeholder implementation, or unfinished-marker strings were found in `app`, `components`, `lib`, `supabase`, or `scripts`.
+ - `npm audit` — zero known vulnerabilities after pinning the patched transitive `esbuild` version.
+ 
+-## [PASS] White & Burgundy UI Consistency
++## [PASS] White & Burgundy Theme
+ 
+ - Shared Tailwind tokens use alabaster/warm-white canvases, stone borders, deep burgundy CTAs, rose-tint active states, and charcoal typography.
+ - Academic editorial headings use a serif stack; controls and body copy use a calm sans-serif stack.
+ - Desktop sidebar, persistent header role switch, mobile bottom navigation, cards, dialogs, badges, skeletons, and empty states all use the same primitives.
+-- Playwright exercised the landing page, student dashboard, tutor dashboard, discovery, request dialog, Study Hall, sessions, profile, and 390px mobile layout.
++- Playwright exercised `/intro` for anonymous and signed-in visitors, the root auth gate, student dashboard, tutor dashboard, discovery, request dialog, Study Hall, sessions, profile, and 390px mobile layout.
+ - Browser run completed with **no page errors and no console errors**.
+ - Screenshots are stored in `artifacts/`.
+ 
++## [PASS] Concise Scannable Copy
++
++- Replaced the oversized decorative landing hero and four secondary marketing sections with one compact hero and exactly three capability cards.
++- Added a stable `/intro` route so the landing page does not disappear for users with an existing session. Authenticated visitors get an "Open my workspace" action; new signups retain the profile-verification handoff.
++- Removed the repeated "How it works", Study Hall detail, dual-role explainer, and bottom CTA sections plus secondary navigation/footer links.
++- Kept the Matric-verified value proposition, weekly auto-clearing Study Hall note, create-account/sign-in paths, and One-Tap Demo.
++- Desktop 1440px: the primary CTA is visible at y=404–452px; the full landing fits within the 1000px viewport with no horizontal overflow.
++- Mobile 390px: both entry CTAs are visible at y=434–542px; the page has no horizontal overflow (`scrollWidth = 390`).
++- `scripts/ui-test.mjs` now checks the concise Matric-verified headline.
++
++## [PASS] Auth & Demo Flows Intact
++
++- Existing `/api/auth/demo`, `/api/auth/login`, and `/api/auth/register` calls are unchanged.
++- Matric normalization/validation, role selection, password validation, dialog switching, loading states, and error handling remain wired.
++- One-Tap Demo still enters the verified student workspace.
++- Registration still lands on pending verification, and one-tap verification still unlocks the account.
++
+ ## [PASS] Matric ID & Dual-Role Security
+ 
+ - Lowercase/whitespace-padded registration IDs normalize to uppercase trimmed IDs.
+@@ -62,7 +79,7 @@ Result: **58 automated domain/API/browser checks passed**, plus lint, typecheck,
+ | `npm run test:domain` | 7 checks passed |
+ | `npm run test:storage` | 3 checks passed |
+ | `npm run test:integration` | 33 checks passed |
+-| `npm run test:ui` | 15 checks passed |
+-| **Total** | **58 checks passed** |
++| `npm run test:ui` | 16 checks passed |
++| **Total** | **59 checks passed** |
+ 
+-The API suite was run against the optimized `next start` production server. The browser suite was run against both development and production servers. Supabase SQL was statically reviewed but not executed against a hosted Supabase project because this delivery intentionally runs without external credentials.
+\ No newline at end of file
++The API suite was run against the optimized `next start` production server. The browser suite was run against both development and production servers. The Supabase migrations and seed were also executed against a disposable PostgreSQL 17 database with Supabase-compatible Auth/role stubs; 34 SQL assertions passed. They were not applied to a hosted Supabase project because this delivery intentionally runs without external credentials.
+\ No newline at end of file
+diff --git a/README.md b/README.md
+index 1e25a7a..da1bef9 100644
+--- a/README.md
++++ b/README.md
+@@ -109,20 +109,29 @@ API and browser tests expect a running server:
+ ```bash
+ npm run dev
+ npm run test:integration # 33 API/security/lifecycle checks
+-npm run test:ui          # 15 Playwright browser checks
++npm run test:ui          # 16 Playwright browser checks
+ ```
+ 
+-The browser suite captures landing, student dashboard, tutor dashboard, request dialog, Study Hall, sessions, and mobile profile screenshots in `artifacts/`.
++The browser suite captures the intro, student dashboard, tutor dashboard, request dialog, Study Hall, sessions, and mobile profile screenshots in `artifacts/`.
++
++## Entry routes
++
++- `/` shows the concise landing page to anonymous visitors and the workspace to signed-in users.
++- `/intro` keeps the same concise intro available even when a user is already signed in. Its primary action returns to the workspace without losing the current session or the new-user profile handoff.
+ 
+ ## Supabase files
+ 
+-1. Create a Supabase project.
+-2. Run `supabase/migrations/202612030001_tuitme_init.sql`.
+-3. Run `supabase/seed.sql` for demo data.
+-4. Confirm the `tuitme-weekly-hall-purge` job in `cron.job`.
+-5. Change all seeded passwords before using a hosted environment.
++**Important:** the included Next.js runtime still uses the local repository. The Supabase files define the production database contract; they do not switch the app to Supabase Auth/Postgres by themselves.
++
++For a new Supabase project, apply these files in order:
++
++1. `supabase/migrations/202612030001_tuitme_init.sql`
++2. `supabase/migrations/202612030002_tuitme_auth_and_hardening.sql`
++3. `supabase/seed.sql` — demo/staging only, optional for a clean production project.
++
++The second migration adds Supabase Auth-to-profile provisioning, a safe member directory, private matric-ID handling, an administrative verification path, and idempotent Realtime enrollment. See **`SUPABASE.md`** for the audit verdict, executed PostgreSQL test evidence, complete credential table, and exact CLI/Dashboard migration workflows.
+ 
+-The production one-tap SQL function is deliberately restricted to `DEMO-*` and `TEST-*` IDs. Real campus IDs remain pending for an administrative/registrar verification process. The local self-verification route is explicitly labeled as a testing convenience in the UI.
++The production one-tap SQL function is deliberately restricted to `DEMO-*` and `TEST-*` IDs. Real campus IDs remain pending for an administrative/registrar verification process; the second migration adds `admin_list_pending_verifications()` and `admin_set_verification(...)` for that workflow. Change all seeded passwords before using a hosted environment.
+ 
+ ## Security notes
+ 
+diff --git a/app/intro/page.tsx b/app/intro/page.tsx
+new file mode 100644
+index 0000000..a52d13b
+--- /dev/null
++++ b/app/intro/page.tsx
+@@ -0,0 +1,11 @@
++import type { Metadata } from "next";
++import { TuitMeApp } from "@/components/tuitme-app";
++
++export const metadata: Metadata = {
++  title: "TuitMe — Matric-verified peer tutoring",
++  description: "Meet verified course-mates, match by subject, and join a Study Hall that starts fresh every Monday."
++};
++
++export default function IntroPage() {
++  return <TuitMeApp forceIntro />;
++}
+diff --git a/components/landing.tsx b/components/landing.tsx
+index 35c8943..0b852d8 100644
+--- a/components/landing.tsx
++++ b/components/landing.tsx
+@@ -42,9 +42,13 @@ const coreFeatures = [
+ ];
+ 
+ export function Landing({
+-  onAuthenticated
++  onAuthenticated,
++  isAuthenticated = false,
++  onOpenWorkspace
+ }: {
+   onAuthenticated: (user: UserProfile, isNew?: boolean) => void;
++  isAuthenticated?: boolean;
++  onOpenWorkspace?: () => void;
+ }) {
+   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+   const [demoLoading, setDemoLoading] = useState(false);
+@@ -70,10 +74,18 @@ export function Landing({
+         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+           <Logo />
+           <div className="flex items-center gap-1.5 sm:gap-2">
+-            <Button variant="ghost" onClick={() => setAuthMode("login")}>Sign in</Button>
+-            <Button onClick={() => setAuthMode("register")}>
+-              Join TuitMe <ArrowRight className="h-4 w-4" />
+-            </Button>
++            {isAuthenticated ? (
++              <Button onClick={onOpenWorkspace}>
++                Open workspace <ArrowRight className="h-4 w-4" />
++              </Button>
++            ) : (
++              <>
++                <Button variant="ghost" onClick={() => setAuthMode("login")}>Sign in</Button>
++                <Button onClick={() => setAuthMode("register")}>
++                  Join TuitMe <ArrowRight className="h-4 w-4" />
++                </Button>
++              </>
++            )}
+           </div>
+         </div>
+       </header>
+@@ -93,12 +105,20 @@ export function Landing({
+               Find a verified course-mate and match by course code. The Study Hall auto-clears unpinned posts every Monday.
+             </p>
+             <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+-              <Button size="lg" onClick={() => setAuthMode("register")} className="sm:min-w-48">
+-                Create your account <ArrowRight className="h-4 w-4" />
+-              </Button>
+-              <Button size="lg" variant="secondary" onClick={startDemo} loading={demoLoading} className="sm:min-w-48">
+-                One-tap demo login
+-              </Button>
++              {isAuthenticated ? (
++                <Button size="lg" onClick={onOpenWorkspace} className="sm:min-w-48">
++                  Open my workspace <ArrowRight className="h-4 w-4" />
++                </Button>
++              ) : (
++                <>
++                  <Button size="lg" onClick={() => setAuthMode("register")} className="sm:min-w-48">
++                    Create your account <ArrowRight className="h-4 w-4" />
++                  </Button>
++                  <Button size="lg" variant="secondary" onClick={startDemo} loading={demoLoading} className="sm:min-w-48">
++                    One-tap demo login
++                  </Button>
++                </>
++              )}
+             </div>
+             {demoError ? <p role="alert" className="mt-3 text-sm text-red-700">{demoError}</p> : null}
+           </div>
+diff --git a/components/tuitme-app.tsx b/components/tuitme-app.tsx
+index 9d1f73d..bf72ca5 100644
+--- a/components/tuitme-app.tsx
++++ b/components/tuitme-app.tsx
+@@ -26,8 +26,9 @@ import type {
+ type ToastState = { message: string; tone: "success" | "error" } | null;
+ type RequestTarget = { tutor: PublicProfile | TutorCard; courseCode?: string } | null;
+ 
+-export function TuitMeApp() {
++export function TuitMeApp({ forceIntro = false }: { forceIntro?: boolean }) {
+   const [user, setUser] = useState<UserProfile | null | undefined>(undefined);
++  const [introVisible, setIntroVisible] = useState(forceIntro);
+   const [view, setView] = useState<AppView>("dashboard");
+   const [mode, setMode] = useState<ActiveMode>("student");
+   const [requests, setRequests] = useState<MatchRequestView[]>([]);
+@@ -168,6 +169,10 @@ export function TuitMeApp() {
+     restorePreferredMode(authenticatedUser);
+     setUser(authenticatedUser);
+     setView(isNew ? "profile" : "dashboard");
++    if (forceIntro) {
++      setIntroVisible(false);
++      window.history.replaceState(null, "", "/");
++    }
+     notify(
+       isNew
+         ? "Welcome to TuitMe. Verify your campus ID to unlock the full workspace."
+@@ -175,6 +180,11 @@ export function TuitMeApp() {
+     );
+   }
+ 
++  function openWorkspaceFromIntro() {
++    setIntroVisible(false);
++    window.history.replaceState(null, "", "/");
++  }
++
+   async function handleLogout() {
+     try {
+       await postJson<{ ok: boolean }>("/api/auth/logout");
+@@ -285,6 +295,16 @@ export function TuitMeApp() {
+     return <Landing onAuthenticated={handleAuthenticated} />;
+   }
+ 
++  if (introVisible) {
++    return (
++      <Landing
++        isAuthenticated
++        onOpenWorkspace={openWorkspaceFromIntro}
++        onAuthenticated={handleAuthenticated}
++      />
++    );
++  }
++
+   return (
+     <>
+       <AppShell
+diff --git a/scripts/ui-test.mjs b/scripts/ui-test.mjs
+index 6ed89c1..b9c6756 100644
+--- a/scripts/ui-test.mjs
++++ b/scripts/ui-test.mjs
+@@ -20,7 +20,7 @@ function pass(label) {
+   console.log(`[PASS] ${label}`);
+ }
+ 
+-await page.goto(baseUrl, { waitUntil: "networkidle" });
++await page.goto(`${baseUrl}/intro`, { waitUntil: "networkidle" });
+ await page.locator("h1").filter({ hasText: "Matric-verified peer tutoring" }).waitFor();
+ assert.match(await page.locator("h1").first().innerText(), /Matric-verified peer tutoring/);
+ pass("Landing page hydrates with the White & Burgundy editorial hero");
+@@ -31,6 +31,13 @@ await page.getByText("Student workspace", { exact: true }).waitFor({ timeout: 15
+ assert.match(await page.locator("h1").first().innerText(), /Adaeze/);
+ assert.equal(await page.getByRole("button", { name: "Student", exact: true }).getAttribute("aria-pressed"), "true");
+ pass("One-tap demo enters the verified student workspace");
++
++await page.goto(`${baseUrl}/intro`, { waitUntil: "networkidle" });
++await page.locator("h1").filter({ hasText: "Matric-verified peer tutoring" }).waitFor();
++await page.getByRole("button", { name: /Open my workspace/i }).click();
++await page.getByText("Student workspace", { exact: true }).waitFor({ timeout: 15000 });
++assert.equal(new URL(page.url()).pathname, "/");
++pass("Dedicated /intro route stays available to signed-in users");
+ await page.screenshot({ path: "artifacts/dashboard-student.png", fullPage: true });
+ 
+ await page.locator("aside").getByRole("button", { name: /Find a tutor/i }).click();
+-- 
+2.47.3
+

@@ -109,20 +109,29 @@ API and browser tests expect a running server:
 ```bash
 npm run dev
 npm run test:integration # 33 API/security/lifecycle checks
-npm run test:ui          # 15 Playwright browser checks
+npm run test:ui          # 16 Playwright browser checks
 ```
 
-The browser suite captures landing, student dashboard, tutor dashboard, request dialog, Study Hall, sessions, and mobile profile screenshots in `artifacts/`.
+The browser suite captures the intro, student dashboard, tutor dashboard, request dialog, Study Hall, sessions, and mobile profile screenshots in `artifacts/`.
+
+## Entry routes
+
+- `/` shows the concise landing page to anonymous visitors and the workspace to signed-in users.
+- `/intro` keeps the same concise intro available even when a user is already signed in. Its primary action returns to the workspace without losing the current session or the new-user profile handoff.
 
 ## Supabase files
 
-1. Create a Supabase project.
-2. Run `supabase/migrations/202612030001_tuitme_init.sql`.
-3. Run `supabase/seed.sql` for demo data.
-4. Confirm the `tuitme-weekly-hall-purge` job in `cron.job`.
-5. Change all seeded passwords before using a hosted environment.
+**Important:** the included Next.js runtime still uses the local repository. The Supabase files define the production database contract; they do not switch the app to Supabase Auth/Postgres by themselves.
 
-The production one-tap SQL function is deliberately restricted to `DEMO-*` and `TEST-*` IDs. Real campus IDs remain pending for an administrative/registrar verification process. The local self-verification route is explicitly labeled as a testing convenience in the UI.
+For a new Supabase project, apply these files in order:
+
+1. `supabase/migrations/202612030001_tuitme_init.sql`
+2. `supabase/migrations/202612030002_tuitme_auth_and_hardening.sql`
+3. `supabase/seed.sql` — demo/staging only, optional for a clean production project.
+
+The second migration adds Supabase Auth-to-profile provisioning, a safe member directory, private matric-ID handling, an administrative verification path, and idempotent Realtime enrollment. See **`SUPABASE.md`** for the audit verdict, executed PostgreSQL test evidence, complete credential table, and exact CLI/Dashboard migration workflows.
+
+The production one-tap SQL function is deliberately restricted to `DEMO-*` and `TEST-*` IDs. Real campus IDs remain pending for an administrative/registrar verification process; the second migration adds `admin_list_pending_verifications()` and `admin_set_verification(...)` for that workflow. Change all seeded passwords before using a hosted environment.
 
 ## Security notes
 
