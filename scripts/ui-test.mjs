@@ -21,8 +21,8 @@ function pass(label) {
 }
 
 await page.goto(baseUrl, { waitUntil: "networkidle" });
-await page.locator("h1").filter({ hasText: "A little help." }).waitFor();
-assert.match(await page.locator("h1").first().innerText(), /A little help/);
+await page.locator("h1").filter({ hasText: "Matric-verified peer tutoring" }).waitFor();
+assert.match(await page.locator("h1").first().innerText(), /Matric-verified peer tutoring/);
 pass("Landing page hydrates with the White & Burgundy editorial hero");
 await page.screenshot({ path: "artifacts/landing.png", fullPage: true });
 
@@ -95,7 +95,7 @@ await page.screenshot({ path: "artifacts/profile-mobile.png", fullPage: true });
 
 // A fresh student can register, self-verify, and enable tutor mode from the header.
 await page.getByRole("button", { name: /Sign out/i }).first().click();
-await page.locator("h1").filter({ hasText: "A little help." }).waitFor();
+await page.locator("h1").filter({ hasText: "Matric-verified peer tutoring" }).waitFor();
 await page.getByRole("button", { name: /Create your account/i }).first().click();
 await page.getByRole("dialog").getByText("Join your study circle").waitFor();
 const unique = Date.now();
