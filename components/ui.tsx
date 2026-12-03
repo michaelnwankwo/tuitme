@@ -270,7 +270,8 @@ export function Modal({
   description,
   children,
   size = "md",
-  footer
+  footer,
+  icon
 }: {
   open: boolean;
   onClose: () => void;
@@ -279,6 +280,7 @@ export function Modal({
   children: ReactNode;
   size?: "sm" | "md" | "lg";
   footer?: ReactNode;
+  icon?: ReactNode;
 }) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -321,11 +323,14 @@ export function Modal({
         )}
       >
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
-          <div>
-            <h2 id={titleId} className="font-editorial text-2xl text-ink">{title}</h2>
-            {description ? <p className="mt-1 text-sm leading-6 text-stonewarm">{description}</p> : null}
+          <div className="flex min-w-0 items-start gap-3">
+            {icon ? <div className="shrink-0">{icon}</div> : null}
+            <div className="min-w-0">
+              <h2 id={titleId} className="font-editorial text-2xl text-ink">{title}</h2>
+              {description ? <p className="mt-1 text-sm leading-6 text-stonewarm">{description}</p> : null}
+            </div>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close dialog">
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close dialog" className="h-11 w-11 shrink-0">
             <X className="h-5 w-5" />
           </Button>
         </div>

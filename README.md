@@ -57,6 +57,13 @@ Set a strong `TUITME_SESSION_SECRET` in the environment before any non-local dep
 - Pinned admin/system notices survive cleanup.
 - Offering Help posts include a direct **Request Session** action.
 
+### Brand and presentation surfaces
+
+- The official burgundy open-book-with-checkmark emblem is served from `public/logo.svg` and shared by the landing, authentication, loading, and workspace brand placements.
+- `app/icon.svg`, `app/icon.png`, `app/apple-icon.png`, `app/favicon.ico`, and `app/manifest.ts` provide browser and home-screen icon metadata.
+- The balanced landing hero pairs concise Matric-verified value copy with compact course-match, verification, contact-gating, and weekly-reset previews.
+- A direct-only `/pitch` route provides a five-slide interactive product presentation. It is intentionally absent from public navigation and marked `noindex, nofollow`.
+
 ## Architecture
 
 - **Framework:** Next.js 16 App Router, React 19, TypeScript.
@@ -109,15 +116,18 @@ API and browser tests expect a running server:
 ```bash
 npm run dev
 npm run test:integration # 33 API/security/lifecycle checks
-npm run test:ui          # 16 Playwright browser checks
+npm run test:ui          # 29 Playwright browser checks
 ```
 
-The browser suite captures the intro, student dashboard, tutor dashboard, request dialog, Study Hall, sessions, and mobile profile screenshots in `artifacts/`.
+The current suite totals **72 checks**: 7 domain, 3 storage, 33 API, and 29 browser. For deterministic browser lifecycle assertions, restart the server with a freshly seeded `data/runtime.json` before `npm run test:ui`.
+
+The browser suite captures the balanced landing at 320/640/1440px, every pitch slide at 320/640/1024/1440px, the closing pitch CTA at 320px, intro, student/tutor dashboards, request dialog, Study Hall, sessions, and mobile profile screenshots in `artifacts/`.
 
 ## Entry routes
 
 - `/` shows the concise landing page to anonymous visitors and the workspace to signed-in users.
 - `/intro` keeps the same concise intro available even when a user is already signed in. Its primary action returns to the workspace without losing the current session or the new-user profile handoff.
+- `/pitch` is an unlisted, direct-URL-only five-slide presentation with directional controls, keyboard navigation, fullscreen, and pausable four-second autoplay. It has no public navigation links and is excluded from indexing.
 
 ## Supabase files
 

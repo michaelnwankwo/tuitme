@@ -3,13 +3,21 @@
 import { FormEvent, useState } from "react";
 import {
   ArrowRight,
+  BookOpenCheck,
+  CalendarCheck2,
+  CheckCircle2,
+  Clock3,
   LibraryBig,
+  RefreshCw,
+  Search,
   ShieldCheck,
   Sparkles,
   UsersRound
 } from "lucide-react";
 import { Logo } from "./logo";
 import {
+  Avatar,
+  Badge,
   Button,
   Card,
   Field,
@@ -26,18 +34,18 @@ type AuthMode = "login" | "register";
 const coreFeatures = [
   {
     icon: ShieldCheck,
-    title: "Matric ID verification",
-    text: "Unique campus IDs build trust. DEMO-* and TEST-* IDs verify instantly."
+    title: "Verified, not anonymous",
+    text: "A unique Matric / Student ID anchors every learner and tutor profile."
   },
   {
     icon: UsersRound,
-    title: "Subject matching & dual roles",
-    text: "Match by course code. Learn, tutor, or switch between both."
+    title: "Matched by your courses",
+    text: "Search a course code, choose a peer, and learn or tutor from one account."
   },
   {
     icon: LibraryBig,
-    title: "Weekly Study Hall",
-    text: "Ask or offer help. Unpinned posts clear Monday at 00:00 WAT."
+    title: "Fresh every Monday",
+    text: "Unpinned Study Hall posts clear at 00:00 WAT. Pinned guidance stays put."
   }
 ];
 
@@ -72,7 +80,8 @@ export function Landing({
     <div className="min-h-screen bg-canvas text-ink">
       <header className="border-b border-line/80 bg-white/90">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
-          <Logo />
+          <span className="hidden min-[380px]:inline-flex"><Logo /></span>
+          <span className="min-[380px]:hidden"><Logo compact /></span>
           <div className="flex items-center gap-1.5 sm:gap-2">
             {isAuthenticated ? (
               <Button onClick={onOpenWorkspace}>
@@ -82,7 +91,7 @@ export function Landing({
               <>
                 <Button variant="ghost" onClick={() => setAuthMode("login")}>Sign in</Button>
                 <Button onClick={() => setAuthMode("register")}>
-                  Join TuitMe <ArrowRight className="h-4 w-4" />
+                  Get started <ArrowRight className="h-4 w-4" />
                 </Button>
               </>
             )}
@@ -92,54 +101,64 @@ export function Landing({
 
       <main>
         <section className="relative overflow-hidden">
-          <div className="pointer-events-none absolute left-1/2 top-0 h-72 w-72 -translate-x-1/2 rounded-full bg-burgundy-100/60 blur-3xl" />
-          <div className="relative mx-auto max-w-4xl px-5 pb-12 pt-12 text-center sm:px-8 sm:pb-16 sm:pt-16">
-            <div className="inline-flex items-center gap-2 rounded-full border border-burgundy-200 bg-burgundy-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-burgundy-700">
-              <Sparkles className="h-3.5 w-3.5" /> Campus learning, made personal
-            </div>
-            <h1 className="mx-auto mt-5 max-w-3xl font-editorial text-[2.75rem] leading-[1.05] tracking-[-0.03em] text-ink sm:text-6xl">
-              Matric-verified peer tutoring,{" "}
-              <span className="italic text-burgundy-700">right on campus.</span>
-            </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-stonewarm sm:text-lg">
-              Find a verified course-mate and match by course code. The Study Hall auto-clears unpinned posts every Monday.
-            </p>
-            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-              {isAuthenticated ? (
-                <Button size="lg" onClick={onOpenWorkspace} className="sm:min-w-48">
-                  Open my workspace <ArrowRight className="h-4 w-4" />
-                </Button>
-              ) : (
-                <>
-                  <Button size="lg" onClick={() => setAuthMode("register")} className="sm:min-w-48">
-                    Create your account <ArrowRight className="h-4 w-4" />
+          <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-burgundy-100/70 blur-3xl" />
+          <div className="pointer-events-none absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-burgundy-100/50 blur-3xl" />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-14 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12 lg:pb-20 lg:pt-16">
+            <div className="text-center lg:text-left">
+              <div className="inline-flex items-center gap-2 rounded-full border border-burgundy-200 bg-burgundy-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-burgundy-700">
+                <Sparkles className="h-3.5 w-3.5" /> Verified students. Real course help.
+              </div>
+              <h1 className="mx-auto mt-5 max-w-2xl font-editorial text-[2.55rem] leading-[1.04] tracking-[-0.035em] text-ink sm:text-6xl lg:mx-0 lg:text-[4rem]">
+                Matric-verified peer tutoring,{" "}
+                <span className="italic text-burgundy-700">right on campus.</span>
+              </h1>
+              <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-stonewarm sm:text-lg lg:mx-0">
+                Match by course code with a verified course-mate. Keep questions moving in a Study Hall that clears unpinned posts every Monday.
+              </p>
+              <div className="mt-7 flex flex-col justify-center gap-3 min-[420px]:flex-row lg:justify-start">
+                {isAuthenticated ? (
+                  <Button size="lg" onClick={onOpenWorkspace} className="min-h-12 min-[420px]:min-w-52">
+                    Open my workspace <ArrowRight className="h-4 w-4" />
                   </Button>
-                  <Button size="lg" variant="secondary" onClick={startDemo} loading={demoLoading} className="sm:min-w-48">
-                    One-tap demo login
-                  </Button>
-                </>
-              )}
+                ) : (
+                  <>
+                    <Button size="lg" onClick={() => setAuthMode("register")} className="min-h-12 min-[420px]:min-w-44">
+                      Get started <ArrowRight className="h-4 w-4" />
+                    </Button>
+                    <Button size="lg" variant="secondary" onClick={startDemo} loading={demoLoading} className="min-h-12 min-[420px]:min-w-48">
+                      One-tap demo login
+                    </Button>
+                  </>
+                )}
+              </div>
+              {demoError ? <p role="alert" className="mt-3 text-sm text-red-700">{demoError}</p> : null}
+              <ul className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[11px] font-medium text-stonewarm lg:justify-start">
+                <li className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-burgundy-700" /> Matric / Student ID</li>
+                <li className="inline-flex items-center gap-1.5"><UsersRound className="h-3.5 w-3.5 text-burgundy-700" /> Student, Tutor or Both</li>
+                <li className="inline-flex items-center gap-1.5"><Clock3 className="h-3.5 w-3.5 text-burgundy-700" /> Monday 00:00 WAT reset</li>
+              </ul>
             </div>
-            {demoError ? <p role="alert" className="mt-3 text-sm text-red-700">{demoError}</p> : null}
+
+            <CampusLoopPreview />
           </div>
         </section>
 
-        <section aria-label="Core features" className="pb-14 sm:pb-16">
-          <div className="mx-auto grid max-w-5xl gap-4 px-5 sm:grid-cols-3 sm:px-8">
+        <section aria-label="Why TuitMe works" className="border-y border-line bg-white">
+          <div className="mx-auto grid max-w-6xl divide-y divide-line px-5 sm:px-8 md:grid-cols-3 md:divide-x md:divide-y-0">
             {coreFeatures.map((feature) => (
-              <Card key={feature.title} className="p-5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy-100 text-burgundy-700">
-                  <feature.icon className="h-5 w-5" />
+              <article key={feature.title} className="py-6 md:px-6 md:py-7 md:first:pl-0 md:last:pr-0">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-burgundy-100 text-burgundy-700">
+                  <feature.icon className="h-[18px] w-[18px]" />
                 </div>
-                <h2 className="mt-4 text-base font-semibold text-ink">{feature.title}</h2>
-                <p className="mt-2 text-sm leading-6 text-stonewarm">{feature.text}</p>
-              </Card>
+                <h2 className="mt-3 text-sm font-semibold text-ink">{feature.title}</h2>
+                <p className="mt-1.5 text-[13px] leading-5 text-stonewarm">{feature.text}</p>
+              </article>
             ))}
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-line bg-white">
+      <footer className="bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <Logo />
           <p className="text-xs leading-5 text-stonewarm">Matric-verified learning. A fresh Study Hall every Monday.</p>
@@ -156,6 +175,81 @@ export function Landing({
         demoLoading={demoLoading}
         demoError={demoError}
       />
+    </div>
+  );
+}
+
+function CampusLoopPreview() {
+  return (
+    <div className="relative mx-auto w-full max-w-[520px]" aria-label="TuitMe product preview">
+      <div className="absolute -inset-3 rounded-[2rem] border border-burgundy-200/60 bg-white/40" aria-hidden="true" />
+      <Card className="relative overflow-hidden border-burgundy-200/80 bg-white p-4 shadow-soft sm:p-5">
+        <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Logo compact />
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold text-ink">Your campus study loop</p>
+              <p className="mt-0.5 text-[10px] text-stonewarm">Verify · Match · Learn</p>
+            </div>
+          </div>
+          <Badge tone="success" className="shrink-0"><CheckCircle2 className="h-3 w-3" /> Verified</Badge>
+        </div>
+
+        <div className="mt-4 rounded-2xl border border-burgundy-200 bg-burgundy-50/70 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-burgundy-700">
+              <Search className="h-3.5 w-3.5" /> Course match
+            </p>
+            <Badge tone="rose">CSC 201</Badge>
+          </div>
+          <div className="mt-3 flex items-center gap-3">
+            <Avatar name="Adaeze Okafor" size="lg" />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <p className="text-sm font-semibold text-ink">Adaeze Okafor</p>
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800"><CheckCircle2 className="h-3 w-3" /> ID Verified</span>
+              </div>
+              <p className="mt-1 text-[11px] leading-4 text-stonewarm">Pointers, memory diagrams and calm past-question practice.</p>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="rounded-lg border border-line bg-white px-2.5 py-1.5 text-[10px] font-medium text-stonewarm">Main Library</span>
+            <span className="rounded-lg border border-line bg-white px-2.5 py-1.5 text-[10px] font-medium text-stonewarm">Free peer help</span>
+            <span className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-lg bg-burgundy-700 px-3 text-[10px] font-semibold text-white">
+              Request <ArrowRight className="h-3 w-3" />
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-3 grid gap-3 min-[420px]:grid-cols-2">
+          <div className="rounded-2xl border border-line bg-white p-3.5">
+            <div className="flex items-center justify-between">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-burgundy-100 text-burgundy-700"><ShieldCheck className="h-4 w-4" /></span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+            </div>
+            <p className="mt-3 text-[11px] font-semibold text-ink">Identity checked</p>
+            <p className="mt-1 font-mono text-[10px] tracking-tight text-stonewarm">ESUT/2023/••••••</p>
+            <p className="mt-2 text-[10px] leading-4 text-stonewarm">One profile for learning and tutoring.</p>
+          </div>
+          <div className="rounded-2xl border border-line bg-white p-3.5">
+            <div className="flex items-center justify-between">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-burgundy-100 text-burgundy-700"><LibraryBig className="h-4 w-4" /></span>
+              <RefreshCw className="h-4 w-4 text-burgundy-700" />
+            </div>
+            <p className="mt-3 text-[11px] font-semibold text-ink">Weekly Study Hall</p>
+            <p className="mt-1 text-[10px] text-stonewarm">Next reset · Monday 00:00 WAT</p>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-burgundy-100">
+              <div className="h-full w-[62%] rounded-full bg-burgundy-700" />
+            </div>
+            <p className="mt-2 text-[10px] leading-4 text-stonewarm">Unpinned posts clear. The week starts fresh.</p>
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-dashed border-burgundy-200 bg-canvas px-3 py-2.5">
+          <p className="inline-flex items-center gap-1.5 text-[10px] font-medium text-stonewarm"><CalendarCheck2 className="h-3.5 w-3.5 text-burgundy-700" /> Contact unlocks after acceptance</p>
+          <BookOpenCheck className="h-4 w-4 shrink-0 text-burgundy-700" />
+        </div>
+      </Card>
     </div>
   );
 }
@@ -248,6 +342,7 @@ function AuthDialog({
           : "Use your Matric / Student ID to learn and tutor with one account."
       }
       size={mode === "register" ? "lg" : "sm"}
+      icon={<Logo compact />}
       footer={
         <div className="flex flex-col gap-3">
           <Button type="submit" form="tuitme-auth-form" size="lg" loading={loading}>

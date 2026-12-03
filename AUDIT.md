@@ -1,76 +1,97 @@
 # TuitMe — Final Verification Audit
 
 Date: 2026-12-03  
-Runtime verified: Next.js 16.5.0 production build and development server  
-Result: **59 automated domain/API/browser checks passed**, plus lint, typecheck, production build, and dependency audit.
+Runtime verified: Next.js 16.5.0 production build and production server  
+Result: **72 automated domain/storage/API/browser checks passed**, plus strict TypeScript, ESLint, production build, patch apply/reverse checks, and dependency audit.
 
-## [PASS] Types & Imports
+## [PASS] Patch Applicability
+
+- Deliverable: `patches/tuitme-brand-landing-pitch.patch`.
+- The single unified diff targets GitHub `main` at commit `6789595` with `patches/restore-concise-landing.patch` already applied, matching the completed prior restoration state.
+- It contains only the branding, balanced-landing, `/pitch`, regression-test, and documentation changes for this request; it does not duplicate the earlier restoration or add unrelated Supabase migrations.
+- `git apply --check` and `git apply` succeeded against a clean restored checkout.
+- Reverse apply validation succeeded after the implementation was applied.
+- Text assets and binary icons are both represented in the patch; the SVG, PNG, and ICO files require no external downloads.
+
+## [PASS] Types, Imports & Production Build
 
 - `npm run typecheck` — strict TypeScript completed with no errors.
 - `npm run lint` — ESLint completed with no errors or warnings.
-- `npm run build` — optimized production build compiled and generated successfully.
-- All route handlers and client views are present; no `TODO`, `FIXME`, placeholder implementation, or unfinished-marker strings were found in `app`, `components`, `lib`, `supabase`, or `scripts`.
-- `npm audit` — zero known vulnerabilities after pinning the patched transitive `esbuild` version.
+- `npm run build` — optimized production build compiled and generated all static and dynamic routes successfully.
+- `/`, `/intro`, `/pitch`, `/manifest.webmanifest`, `/icon.svg`, `/icon.png`, and `/apple-icon.png` were generated; `/favicon.ico` and `/logo.svg` returned HTTP 200 with image content.
+- No `TODO`, `FIXME`, placeholder implementation, or unfinished-marker strings were found in `app`, `components`, `lib`, `supabase`, or `scripts`.
+- `npm audit` — zero known vulnerabilities after the existing patched transitive `esbuild` pin.
 
-## [PASS] White & Burgundy Theme
+## [PASS] Official Logo & Browser Icons
 
-- Shared Tailwind tokens use alabaster/warm-white canvases, stone borders, deep burgundy CTAs, rose-tint active states, and charcoal typography.
-- Academic editorial headings use a serif stack; controls and body copy use a calm sans-serif stack.
-- Desktop sidebar, persistent header role switch, mobile bottom navigation, cards, dialogs, badges, skeletons, and empty states all use the same primitives.
-- Playwright exercised `/intro` for anonymous and signed-in visitors, the root auth gate, student dashboard, tutor dashboard, discovery, request dialog, Study Hall, sessions, profile, and 390px mobile layout.
-- Browser run completed with **no page errors and no console errors**.
-- Screenshots are stored in `artifacts/`.
+- The burgundy rounded-square open-book-with-checkmark emblem is stored as `public/logo.svg` and reused through the shared `Logo` component.
+- The emblem appears in the landing navbar, landing footer, signed-out loading state, authenticated app header, and authentication dialog header.
+- `app/icon.svg`, `app/icon.png`, `app/apple-icon.png`, and `app/favicon.ico` use the same emblem rather than a generic Lucide placeholder.
+- `app/manifest.ts` supplies TuitMe naming, White & Burgundy colors, `/` start URL, standalone display, and valid SVG/512px PNG icon references.
+- Browser checks confirmed all five brand/icon paths return non-empty image responses and the HTML exposes icon, Apple touch icon, and manifest links.
+- Browser checks confirmed every rendered `/logo.svg` image completed loading with a non-zero natural width.
 
-## [PASS] Concise Scannable Copy
+## [PASS] Balanced, Immediately Engaging Landing
 
-- Replaced the oversized decorative landing hero and four secondary marketing sections with one compact hero and exactly three capability cards.
-- Added a stable `/intro` route so the landing page does not disappear for users with an existing session. Authenticated visitors get an "Open my workspace" action; new signups retain the profile-verification handoff.
-- Removed the repeated "How it works", Study Hall detail, dual-role explainer, and bottom CTA sections plus secondary navigation/footer links.
-- Kept the Matric-verified value proposition, weekly auto-clearing Study Hall note, create-account/sign-in paths, and One-Tap Demo.
-- Desktop 1440px: the primary CTA is visible at y=404–452px; the full landing fits within the 1000px viewport with no horizontal overflow.
-- Mobile 390px: both entry CTAs are visible at y=434–542px; the page has no horizontal overflow (`scrollWidth = 390`).
-- `scripts/ui-test.mjs` now checks the concise Matric-verified headline.
+- The hero now pairs the Matric-verified value proposition with a real product-composition preview instead of leaving a large empty canvas.
+- Copy stays scannable: Matric-verified peer tutoring, course-code matching, one account for Student/Tutor/Both, and the Monday 00:00 WAT Study Hall reset.
+- The preview shows an actual seeded tutor/course match, verified identity treatment, accepted-only contact cue, and weekly reset progress.
+- Get Started, Sign In, and the existing One-Tap Demo remain wired to the original authentication and demo handlers.
+- Signed-in `/intro` visitors retain the “Open my workspace” handoff; new registration still lands on profile verification.
+- Desktop 1440px, tablet 640px, and mobile 320px checks confirmed visible primary CTAs, visible product previews, and no horizontal overflow.
+- The three supporting value statements remain a compact band rather than a long marketing wall.
 
-## [PASS] Auth & Demo Flows Intact
+## [PASS] Unlisted Pitch Routing
 
-- Existing `/api/auth/demo`, `/api/auth/login`, and `/api/auth/register` calls are unchanged.
+- `/pitch` is a standalone App Router page with `noindex`, `nofollow`, `nocache`, and Googlebot no-index/no-follow directives.
+- It has no app navbar, sidebar, footer, mobile navigation, public menu, or public link pointing to it.
+- The only app-navigation actions in the deck are the explicit **Launch Live App ↗** CTAs to `/`.
+- Five slides cover the title/CTA, two problem→fix stories, the actual request workflow and UI states, and reliability/architecture/rollout with a closing CTA.
+- Slide content is grounded in implemented routes, seeded course/tutor examples, Matric verification, role switching, accepted-only contact reveal, permanent weekly expiry, the local repository, and the Supabase production contract.
+
+## [PASS] Pitch Navigation & Four-Second Autoplay
+
+- Previous/Next buttons, `ArrowLeft`/`ArrowRight`, `Home`/`End`, touch swipes, counter, deck progress, and fullscreen controls are implemented.
+- Autoplay advances every `4000ms` with a visible progress line and accessible progress value.
+- Manual navigation resets the four-second cycle.
+- Hovering or focusing the stage pauses autoplay; the **Auto 4s** control toggles pause/play.
+- `prefers-reduced-motion` disables autoplay by default and removes the horizontal transition.
+- Slide text is never opacity-animated, so it cannot be left invisible by an entrance animation.
+- Browser checks confirmed autoplay advancement, manual reset, pause toggle, hover pause beyond four seconds, keyboard/button navigation, all five slides, and fullscreen enter/exit.
+
+## [PASS] Multi-Viewport Pitch Responsiveness
+
+- Verified every slide at mobile `320×700`, tablet `640×900`, laptop `1024×768`, and desktop/projector `1440×1000`.
+- No document-level or slide-level horizontal overflow was found.
+- Every visible button/link met the minimum `44×44px` touch-target requirement.
+- The slide stage never overlapped the control tray.
+- Slide content uses vertical scrolling inside the stage when a short viewport needs it; the closing CTA remained reachable at 320px.
+- Screenshots include `artifacts/pitch-320.png`, `pitch-640.png`, `pitch-1024.png`, `pitch-1440.png`, and `pitch-closing-320.png`.
+
+## [PASS] Auth, Demo & Product Flows Intact
+
+- `/api/auth/demo`, `/api/auth/login`, `/api/auth/register`, and existing verification/session endpoints are unchanged.
 - Matric normalization/validation, role selection, password validation, dialog switching, loading states, and error handling remain wired.
-- One-Tap Demo still enters the verified student workspace.
-- Registration still lands on pending verification, and one-tap verification still unlocks the account.
-
-## [PASS] Matric ID & Dual-Role Security
-
-- Lowercase/whitespace-padded registration IDs normalize to uppercase trimmed IDs.
-- Duplicate normalized matric IDs return HTTP 409.
-- Pending accounts receive HTTP 403 from the verified-only Study Hall.
-- One-tap verification persists verified status and unlocks requests/hall access.
-- Role changes persist as `both`; the header switch changes dashboards without a new session.
-- Public tutor responses contain neither email nor matric ID.
+- One-Tap Demo enters the verified student workspace.
+- Registration lands on pending verification; one-tap verification unlocks requests and the Study Hall.
+- Course discovery filters to the matching seeded tutor.
 - Pending request contact is `null`; acceptance reveals contact only to the two participants.
-- A requester cannot accept their own request.
-- Invalid terminal transitions return HTTP 409.
-- Server-side role/participant checks, signed HTTP-only cookies, salted `scrypt` passwords, and RLS policies mirror the UI restrictions.
+- Role changes persist as `both`; the persistent header switch changes dashboards without a new session.
+- Public tutor responses contain neither email nor Matric ID.
 
-## [PASS] Weekly Chat Reset & Storage Safety
+## [PASS] Weekly Reset & Storage Safety
 
-- Seven domain checks cover matric formats, ordinary weekdays, the instant before reset, exact Monday 00:00 WAT, strictly-future rollover, and countdown formatting.
-- API checks confirm every unpinned seed post expires at the same weekly boundary.
-- Posts over 280 characters are rejected.
-- New posts receive the current weekly `expiresAt` value.
-- Storage tests confirm expired rows are **permanently deleted from the JSON file**, not merely hidden.
-- Current-week rows and pinned system notices survive cleanup.
-- Runtime was reset to the complete seed dataset after verification: 7 users, 3 requests, and 6 hall messages.
+- Seven domain checks cover Matric formats, ordinary weekdays, the instant before reset, exact Monday 00:00 WAT, strictly-future rollover, and countdown formatting.
+- Storage tests confirm expired rows are permanently deleted from the JSON file, while current-week rows and pinned notices survive.
+- API checks confirm every unpinned seed post expires at the same weekly boundary, posts over 280 characters are rejected, and new posts receive the current weekly `expiresAt` value.
 - SQL review confirms `expires_at` filtering, forced current-cycle expiration, `purge_expired_hall_messages()`, and the Sunday 23:00 UTC / Monday 00:00 WAT `pg_cron` schedule.
 
-## [PASS] Empty/Loading/Error States
+## [PASS] Empty/Loading/Error States & Runtime Health
 
-- Dashboard: skeleton loading, no-session and no-tutor empty states.
-- Discovery: skeleton cards, retryable API error, no-results state, clear-filter actions.
-- Sessions: loading, retryable error, direction/status-specific empty states, busy action buttons.
-- Study Hall: loading, retryable error, fresh-week empty state, filtered-empty state, posting errors, and verification gate.
-- Profile: save/verify errors, pending-verification explanation, tutor-readiness checklist.
-- Authentication: validation errors, duplicate identity errors, failed login errors, network error handling.
-- Buttons expose disabled/loading states; dialogs support Escape/backdrop close; icon actions have accessible labels.
+- Existing dashboard, discovery, sessions, Study Hall, profile, and authentication loading/empty/error states remain intact.
+- Dialogs support Escape/backdrop close and visible focus.
+- The full Playwright journey completed with no page errors and no relevant console errors.
+- Runtime data was reseeded before the final browser run so request-lifecycle assertions were deterministic.
 
 ## Automated evidence
 
@@ -79,7 +100,7 @@ Result: **59 automated domain/API/browser checks passed**, plus lint, typecheck,
 | `npm run test:domain` | 7 checks passed |
 | `npm run test:storage` | 3 checks passed |
 | `npm run test:integration` | 33 checks passed |
-| `npm run test:ui` | 16 checks passed |
-| **Total** | **59 checks passed** |
+| `npm run test:ui` | 29 checks passed |
+| **Total** | **72 checks passed** |
 
-The API suite was run against the optimized `next start` production server. The browser suite was run against both development and production servers. The Supabase migrations and seed were also executed against a disposable PostgreSQL 17 database with Supabase-compatible Auth/role stubs; 34 SQL assertions passed. They were not applied to a hosted Supabase project because this delivery intentionally runs without external credentials.
+The API suite ran against the optimized `next start` production server. The browser suite ran against the same production build. Supabase migrations were previously executed against disposable PostgreSQL 17 with 34 SQL assertions; hosted Supabase Auth delivery, Realtime, and `pg_cron` remain outside this local patch’s verification boundary.

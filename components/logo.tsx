@@ -1,4 +1,3 @@
-import { BookOpenCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Logo({
@@ -11,25 +10,27 @@ export function Logo({
   inverse?: boolean;
 }) {
   return (
-    <div className={cn("flex items-center gap-2.5", className)} aria-label="TuitMe home">
-      <div
-        className={cn(
-          "flex h-9 w-9 items-center justify-center rounded-xl shadow-sm",
-          inverse ? "bg-white text-burgundy-700" : "bg-burgundy-700 text-white"
-        )}
-      >
-        <BookOpenCheck className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-      </div>
+    <span className={cn("inline-flex items-center gap-2.5", className)}>
+      {/* The local SVG keeps the official emblem sharp at every size. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/logo.svg"
+        alt=""
+        width={36}
+        height={36}
+        className="h-9 w-9 shrink-0 rounded-xl shadow-sm"
+        aria-hidden="true"
+      />
       {!compact ? (
         <span
           className={cn(
-            "font-editorial text-[1.65rem] font-bold tracking-tight",
+            "font-editorial text-[1.65rem] font-bold leading-none tracking-tight",
             inverse ? "text-white" : "text-burgundy-800"
           )}
         >
           TuitMe
         </span>
       ) : null}
-    </div>
+    </span>
   );
 }

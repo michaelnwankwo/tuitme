@@ -7,7 +7,12 @@ export const metadata: Metadata = {
     "A calm campus tutor-matching and weekly study hall for students helping students.",
   applicationName: "TuitMe",
   keywords: ["campus tutoring", "study groups", "peer learning", "student matching"],
-  authors: [{ name: "TuitMe" }]
+  authors: [{ name: "TuitMe" }],
+  appleWebApp: {
+    capable: true,
+    title: "TuitMe",
+    statusBarStyle: "default"
+  }
 };
 
 export const viewport: Viewport = {
