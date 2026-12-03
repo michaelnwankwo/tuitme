@@ -97,10 +97,10 @@ Result: **72 automated domain/storage/API/browser checks passed**, plus strict T
 
 | Suite | Result |
 |---|---:|
-| `npm run test:domain` | 7 checks passed |
+| `npm run test:domain` | 10 checks passed |
 | `npm run test:storage` | 3 checks passed |
-| `npm run test:integration` | 33 checks passed |
-| `npm run test:ui` | 29 checks passed |
-| **Total** | **72 checks passed** |
+| `npm run test:integration` | 48 checks passed |
+| `npm run test:ui` | 31 checks passed |
+| **Total** | **92 checks passed** |
 
-The API suite ran against the optimized `next start` production server. The browser suite ran against the same production build. Supabase migrations were previously executed against disposable PostgreSQL 17 with 34 SQL assertions; hosted Supabase Auth delivery, Realtime, and `pg_cron` remain outside this local patch’s verification boundary.
+The API suite ran against the optimized `next start` production server. The browser suite ran against the same production build. Supabase migrations, including `202612030003_tuitme_session_ratings.sql`, were executed against disposable PostgreSQL 17; the rating audit passed schema, Bayesian-summary, completed-session gating, uniqueness, 1–5/200-character constraints, RLS authorization, immutability, and privileged-writer trigger checks. Hosted Supabase Auth delivery, Realtime, and `pg_cron` remain outside this local verification boundary.

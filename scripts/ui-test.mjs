@@ -229,6 +229,12 @@ await page.screenshot({ path: "artifacts/dashboard-student.png", fullPage: true 
 
 await page.locator("aside").getByRole("button", { name: /Find a tutor/i }).click();
 await page.getByRole("heading", { name: "Find someone who makes it click." }).waitFor();
+const topRatedCard = page.locator("div.rounded-2xl").filter({ has: page.getByText("Chidi Nwosu", { exact: true }) }).last();
+await topRatedCard.waitFor();
+assert.ok(await topRatedCard.getByLabel(/Rated 5\.0 out of 5 from 3 ratings/).isVisible());
+assert.ok(await page.getByText("New", { exact: true }).first().isVisible());
+pass("Tutor cards show gold rating summaries and a New fallback for unrated tutors");
+
 const tutorSearch = page.getByRole("textbox", { name: "Search tutors by course, topic, or department" });
 const tutorResponse = page.waitForResponse((response) => response.url().includes("/api/tutors?") && response.url().includes("ACC"));
 await tutorSearch.fill("ACC 201");
@@ -271,6 +277,18 @@ await page.getByRole("button", { name: /Incoming/i }).first().click();
 await page.getByRole("button", { name: /Accept request/i }).first().click();
 await page.getByText("Contact & meetup details unlocked").first().waitFor();
 pass("Incoming request can be accepted and reveals meetup/contact details");
+
+await page.getByRole("button", { name: /All sessions/i }).click();
+await page.getByRole("button", { name: "Completed", exact: true }).click();
+await page.getByRole("button", { name: /Rate this session/i }).first().click();
+const ratingDialog = page.getByRole("dialog");
+await ratingDialog.getByText("Rate this session", { exact: true }).waitFor();
+await ratingDialog.getByRole("radio", { name: "5 stars", exact: true }).click();
+await ratingDialog.getByPlaceholder("What went well? What should future students know?").fill("Clear, calm explanations and great past-question practice.");
+await ratingDialog.getByRole("button", { name: /Submit rating/i }).click();
+await page.getByText("Your rating", { exact: true }).first().waitFor();
+assert.ok(await page.getByText("Clear, calm explanations and great past-question practice.").isVisible());
+pass("Completed session can be rated once with gold stars and shows the submitted feedback");
 await page.screenshot({ path: "artifacts/sessions.png", fullPage: true });
 
 await page.getByRole("button", { name: "Tutor", exact: true }).click();
@@ -282,7 +300,9 @@ await page.screenshot({ path: "artifacts/dashboard-tutor.png", fullPage: true })
 await page.locator("aside").getByRole("button", { name: /My profile/i }).click();
 await page.getByRole("heading", { name: "Make TuitMe yours." }).waitFor();
 assert.ok(await page.getByText("Your campus ID is verified").isVisible());
-pass("Profile shows verified identity and complete tutor editor");
+assert.ok(await page.getByText("Rating summary", { exact: true }).isVisible());
+assert.ok(await page.getByText("Recent feedback", { exact: true }).isVisible());
+pass("Profile shows verified identity, rating summary, and complete tutor editor");
 
 await page.setViewportSize({ width: 390, height: 844 });
 await page.locator("nav[aria-label='Mobile navigation']").waitFor();

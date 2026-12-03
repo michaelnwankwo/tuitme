@@ -114,6 +114,9 @@ export function toOwnProfile(user: StoredUser): UserProfile {
     hourlyRate: user.hourlyRate,
     isAvailable: user.isAvailable,
     isAdmin: user.isAdmin,
+    avgRating: user.avgRating,
+    ratingCount: user.ratingCount,
+    rankingScore: user.rankingScore,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt
   };
@@ -137,6 +140,9 @@ export function toPublicProfile(user: StoredUser): PublicProfile {
     hourlyRate: user.hourlyRate,
     isAvailable: user.isAvailable,
     isAdmin: user.isAdmin,
+    avgRating: user.avgRating,
+    ratingCount: user.ratingCount,
+    rankingScore: user.rankingScore,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt
   };

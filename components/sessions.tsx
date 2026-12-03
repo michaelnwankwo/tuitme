@@ -15,6 +15,7 @@ import {
   MessageSquareText,
   RefreshCw,
   Send,
+  Star,
   Video,
   X
 } from "lucide-react";
@@ -39,6 +40,8 @@ import {
   VerificationBadge
 } from "./ui";
 import type { AppView } from "./app-shell";
+import { RatingDialog } from "./rating-dialog";
+import { StarRow } from "./stars";
 
 type DirectionFilter = "all" | "incoming" | "outgoing";
 type SessionAction = "accept" | "decline" | "complete" | "cancel";
@@ -49,7 +52,8 @@ export function Sessions({
   error,
   onAction,
   onNavigate,
-  onRefresh
+  onRefresh,
+  onRate
 }: {
   requests: MatchRequestView[];
   loading: boolean;
@@ -57,10 +61,12 @@ export function Sessions({
   onAction: (id: string, action: SessionAction) => Promise<void>;
   onNavigate: (view: AppView) => void;
   onRefresh: () => void;
+  onRate: (requestId: string, stars: number, note: string) => Promise<void>;
 }) {
   const [direction, setDirection] = useState<DirectionFilter>("all");
   const [status, setStatus] = useState<MatchStatus | "all">("all");
   const [busyId, setBusyId] = useState("");
+  const [ratingTarget, setRatingTarget] = useState<MatchRequestView | null>(null);
 
   const counts = {
     all: requests.length,
@@ -149,6 +155,7 @@ export function Sessions({
               request={request}
               busy={busyId === request.id}
               onAction={(action) => perform(request.id, action)}
+              onRateRequest={() => setRatingTarget(request)}
             />
           ))}
         </div>
@@ -174,11 +181,33 @@ export function Sessions({
           }
         />
       )}
+
+      {ratingTarget ? (
+        <RatingDialog
+          open
+          tutorName={ratingTarget.counterpart.fullName}
+          courseCode={ratingTarget.courseCode}
+          onClose={() => setRatingTarget(null)}
+          onSubmit={async ({ stars, note }) => {
+            await onRate(ratingTarget.id, stars, note);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
 
-function SessionCard({ request, busy, onAction }: { request: MatchRequestView; busy: boolean; onAction: (action: SessionAction) => void }) {
+function SessionCard({
+  request,
+  busy,
+  onAction,
+  onRateRequest
+}: {
+  request: MatchRequestView;
+  busy: boolean;
+  onAction: (action: SessionAction) => void;
+  onRateRequest: () => void;
+}) {
   const incoming = request.direction === "incoming";
   const actionablePending = request.status === "pending";
   const canComplete = request.status === "accepted";
@@ -243,6 +272,43 @@ function SessionCard({ request, busy, onAction }: { request: MatchRequestView; b
             <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-burgundy-700">Tutor response</p>
             <p className="mt-1.5 text-sm leading-6 text-burgundy-950">{request.responseNote}</p>
           </div>
+        ) : null}
+
+        {request.status === "completed" ? (
+          request.rating ? (
+            <div className="mt-4 rounded-xl border border-[#F0DFB2] bg-[#FDF9EC] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#8A6408]">
+                  {incoming ? "Student's rating" : "Your rating"}
+                </p>
+                <StarRow value={request.rating.stars} />
+              </div>
+              {request.rating.note ? (
+                <p className="mt-2 text-sm leading-6 text-ink">{request.rating.note}</p>
+              ) : (
+                <p className="mt-2 text-xs text-stonewarm">No written note was added.</p>
+              )}
+              <p className="mt-2 text-[10px] text-stonewarm">
+                {request.rating.stars} out of 5 · {relativeTime(request.rating.createdAt)}
+              </p>
+            </div>
+          ) : incoming ? (
+            <div className="mt-4 flex items-center gap-2 text-[11px] leading-5 text-stonewarm">
+              <Star className="h-3.5 w-3.5" aria-hidden="true" /> The student has not rated this session yet.
+            </div>
+          ) : (
+            <div className="mt-4 flex flex-col gap-3 rounded-xl border border-[#F0DFB2] bg-[#FDF9EC] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold text-[#6B4B06]">How was this session?</p>
+                <p className="mt-1 text-[11px] leading-5 text-stonewarm">
+                  Rate {request.counterpart.fullName} to help other students choose with confidence.
+                </p>
+              </div>
+              <Button size="sm" onClick={onRateRequest} className="shrink-0">
+                <Star className="h-3.5 w-3.5 fill-[#EAB308] text-[#D99B06]" strokeWidth={1.6} /> Rate this session
+              </Button>
+            </div>
+          )
         ) : null}
 
         {request.contact ? (

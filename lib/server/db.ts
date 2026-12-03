@@ -6,9 +6,16 @@ import { randomUUID } from "crypto";
 import type {
   HallMessage,
   MatchRequest,
+  SessionRating,
   UserProfile
 } from "../types";
-import { currentWeekStart, nextWeeklyReset, todayInputValue } from "../utils";
+import {
+  bayesianRankingScore,
+  currentWeekStart,
+  nextWeeklyReset,
+  RATING_BASELINE,
+  todayInputValue
+} from "../utils";
 import { hashPassword } from "./password";
 
 export interface StoredUser extends UserProfile {
@@ -20,6 +27,7 @@ export interface Database {
   users: StoredUser[];
   requests: MatchRequest[];
   messages: HallMessage[];
+  ratings: SessionRating[];
 }
 
 const DATA_DIRECTORY = path.join(process.cwd(), "data");
@@ -42,6 +50,11 @@ function createSeedDatabase(): Database {
   const now = new Date().toISOString();
   const sharedPasswordHash = hashPassword("DemoPass123!");
   const resetAt = nextWeeklyReset().toISOString();
+  const ratingDefaults = {
+    avgRating: 0,
+    ratingCount: 0,
+    rankingScore: RATING_BASELINE
+  };
 
   const users: StoredUser[] = [
     {
@@ -63,6 +76,7 @@ function createSeedDatabase(): Database {
       hourlyRate: null,
       isAvailable: true,
       isAdmin: false,
+      ...ratingDefaults,
       createdAt: hoursAgo(24 * 45),
       updatedAt: now,
       passwordHash: sharedPasswordHash
@@ -86,6 +100,7 @@ function createSeedDatabase(): Database {
       hourlyRate: null,
       isAvailable: true,
       isAdmin: false,
+      ...ratingDefaults,
       createdAt: hoursAgo(24 * 80),
       updatedAt: now,
       passwordHash: sharedPasswordHash
@@ -109,6 +124,7 @@ function createSeedDatabase(): Database {
       hourlyRate: 1500,
       isAvailable: true,
       isAdmin: false,
+      ...ratingDefaults,
       createdAt: hoursAgo(24 * 70),
       updatedAt: now,
       passwordHash: sharedPasswordHash
@@ -132,6 +148,7 @@ function createSeedDatabase(): Database {
       hourlyRate: 2000,
       isAvailable: true,
       isAdmin: false,
+      ...ratingDefaults,
       createdAt: hoursAgo(24 * 50),
       updatedAt: now,
       passwordHash: sharedPasswordHash
@@ -155,6 +172,7 @@ function createSeedDatabase(): Database {
       hourlyRate: null,
       isAvailable: true,
       isAdmin: false,
+      ...ratingDefaults,
       createdAt: hoursAgo(24 * 100),
       updatedAt: now,
       passwordHash: sharedPasswordHash
@@ -178,6 +196,7 @@ function createSeedDatabase(): Database {
       hourlyRate: null,
       isAvailable: true,
       isAdmin: false,
+      ...ratingDefaults,
       createdAt: hoursAgo(24 * 35),
       updatedAt: now,
       passwordHash: sharedPasswordHash
@@ -201,6 +220,7 @@ function createSeedDatabase(): Database {
       hourlyRate: null,
       isAvailable: false,
       isAdmin: true,
+      ...ratingDefaults,
       createdAt: hoursAgo(24 * 120),
       updatedAt: now,
       passwordHash: sharedPasswordHash
@@ -255,6 +275,159 @@ function createSeedDatabase(): Database {
       responseNote: "Great session — the group has a much clearer picture now.",
       createdAt: hoursAgo(96),
       updatedAt: hoursAgo(72)
+    },
+    {
+      id: "10000000-0000-4000-8000-000000000004",
+      requesterId: "00000000-0000-4000-8000-000000000005",
+      tutorId: "00000000-0000-4000-8000-000000000002",
+      courseCode: "CSC 301",
+      topic: "Trees and graph traversal",
+      mode: "online",
+      message: "I need a clearer way to trace recursive tree traversals.",
+      preferredDate: daysFromNow(-9),
+      preferredTime: "14:00",
+      durationMinutes: 60,
+      status: "completed",
+      responseNote: "We traced each call stack until the recursion felt natural.",
+      createdAt: hoursAgo(24 * 12),
+      updatedAt: hoursAgo(24 * 11)
+    },
+    {
+      id: "10000000-0000-4000-8000-000000000005",
+      requesterId: "00000000-0000-4000-8000-000000000003",
+      tutorId: "00000000-0000-4000-8000-000000000002",
+      courseCode: "MTH 201",
+      topic: "Integration by parts",
+      mode: "online",
+      message: "Could we work through two past questions before the quiz?",
+      preferredDate: daysFromNow(-15),
+      preferredTime: "11:00",
+      durationMinutes: 60,
+      status: "completed",
+      responseNote: "Focused and practical — you asked exactly the right questions.",
+      createdAt: hoursAgo(24 * 18),
+      updatedAt: hoursAgo(24 * 17)
+    },
+    {
+      id: "10000000-0000-4000-8000-000000000006",
+      requesterId: "00000000-0000-4000-8000-000000000006",
+      tutorId: "00000000-0000-4000-8000-000000000002",
+      courseCode: "PHY 101",
+      topic: "Vectors and free-body diagrams",
+      mode: "in_person",
+      message: "I would like to practise drawing clean free-body diagrams.",
+      preferredDate: daysFromNow(-21),
+      preferredTime: "10:00",
+      durationMinutes: 75,
+      status: "completed",
+      responseNote: "Good progress. Keep labelling every force before solving.",
+      createdAt: hoursAgo(24 * 24),
+      updatedAt: hoursAgo(24 * 23)
+    },
+    {
+      id: "10000000-0000-4000-8000-000000000007",
+      requesterId: "00000000-0000-4000-8000-000000000004",
+      tutorId: "00000000-0000-4000-8000-000000000003",
+      courseCode: "ACC 201",
+      topic: "Trial balance corrections",
+      mode: "in_person",
+      message: "Can we reconcile a practice trial balance together?",
+      preferredDate: daysFromNow(-6),
+      preferredTime: "13:00",
+      durationMinutes: 60,
+      status: "completed",
+      responseNote: "You caught the transposition error quickly. Well done.",
+      createdAt: hoursAgo(24 * 8),
+      updatedAt: hoursAgo(24 * 7)
+    },
+    {
+      id: "10000000-0000-4000-8000-000000000008",
+      requesterId: "00000000-0000-4000-8000-000000000006",
+      tutorId: "00000000-0000-4000-8000-000000000003",
+      courseCode: "BUS 204",
+      topic: "Market structures",
+      mode: "study_group",
+      message: "Our study group wants a simple comparison of the four market structures.",
+      preferredDate: daysFromNow(-12),
+      preferredTime: "16:30",
+      durationMinutes: 90,
+      status: "completed",
+      responseNote: "The comparison table made the differences stick. Thank you.",
+      createdAt: hoursAgo(24 * 16),
+      updatedAt: hoursAgo(24 * 15)
+    },
+    {
+      id: "10000000-0000-4000-8000-000000000009",
+      requesterId: "00000000-0000-4000-8000-000000000001",
+      tutorId: "00000000-0000-4000-8000-000000000002",
+      courseCode: "CSC 301",
+      topic: "Past questions walkthrough",
+      mode: "online",
+      message: "Could we walk through two past exam questions on data structures?",
+      preferredDate: daysFromNow(-3),
+      preferredTime: "17:00",
+      durationMinutes: 60,
+      status: "completed",
+      responseNote: "Excellent session — your explanations were clear and calm.",
+      createdAt: hoursAgo(60),
+      updatedAt: hoursAgo(50)
+    }
+  ];
+
+  const ratings: SessionRating[] = [
+    {
+      id: "30000000-0000-4000-8000-000000000001",
+      requestId: "10000000-0000-4000-8000-000000000003",
+      tutorId: "00000000-0000-4000-8000-000000000001",
+      reviewerId: "00000000-0000-4000-8000-000000000005",
+      stars: 5,
+      note: "Adaeze made pointers finally click. The memory diagrams were exactly what our group needed.",
+      createdAt: hoursAgo(70)
+    },
+    {
+      id: "30000000-0000-4000-8000-000000000002",
+      requestId: "10000000-0000-4000-8000-000000000004",
+      tutorId: "00000000-0000-4000-8000-000000000002",
+      reviewerId: "00000000-0000-4000-8000-000000000005",
+      stars: 5,
+      note: "Chidi traced every recursive call until I could do it on my own. Patient and precise.",
+      createdAt: hoursAgo(24 * 10)
+    },
+    {
+      id: "30000000-0000-4000-8000-000000000003",
+      requestId: "10000000-0000-4000-8000-000000000005",
+      tutorId: "00000000-0000-4000-8000-000000000002",
+      reviewerId: "00000000-0000-4000-8000-000000000003",
+      stars: 5,
+      note: "The past-question practice was focused and practical. I walked in nervous and left confident.",
+      createdAt: hoursAgo(24 * 16)
+    },
+    {
+      id: "30000000-0000-4000-8000-000000000004",
+      requestId: "10000000-0000-4000-8000-000000000006",
+      tutorId: "00000000-0000-4000-8000-000000000002",
+      reviewerId: "00000000-0000-4000-8000-000000000006",
+      stars: 5,
+      note: "Clear free-body diagrams and a calm pace. I finally stopped mixing up tension and weight.",
+      createdAt: hoursAgo(24 * 22)
+    },
+    {
+      id: "30000000-0000-4000-8000-000000000005",
+      requestId: "10000000-0000-4000-8000-000000000007",
+      tutorId: "00000000-0000-4000-8000-000000000003",
+      reviewerId: "00000000-0000-4000-8000-000000000004",
+      stars: 5,
+      note: "Zainab is patient and organised. The ledger corrections finally make sense.",
+      createdAt: hoursAgo(24 * 6)
+    },
+    {
+      id: "30000000-0000-4000-8000-000000000006",
+      requestId: "10000000-0000-4000-8000-000000000008",
+      tutorId: "00000000-0000-4000-8000-000000000003",
+      reviewerId: "00000000-0000-4000-8000-000000000006",
+      stars: 5,
+      note: "The market-structures comparison was simple and memorable. Great study-group energy.",
+      createdAt: hoursAgo(24 * 14)
     }
   ];
 
@@ -327,7 +500,9 @@ function createSeedDatabase(): Database {
     }
   ];
 
-  return { version: 1, users, requests, messages };
+  const database: Database = { version: 1, users, requests, messages, ratings };
+  recomputeAllTutorRatings(database);
+  return database;
 }
 
 function purgeExpiredMessages(database: Database) {
@@ -341,13 +516,65 @@ function purgeExpiredMessages(database: Database) {
   return database.messages.length !== before;
 }
 
+export function recomputeTutorRating(database: Database, tutorId: string) {
+  const tutor = database.users.find((user) => user.id === tutorId);
+  if (!tutor) return;
+  const tutorRatings = database.ratings.filter((rating) => rating.tutorId === tutorId);
+  const ratingCount = tutorRatings.length;
+  const avgRating = ratingCount
+    ? Math.round(
+        (tutorRatings.reduce((total, rating) => total + rating.stars, 0) / ratingCount) * 100
+      ) / 100
+    : 0;
+  tutor.ratingCount = ratingCount;
+  tutor.avgRating = avgRating;
+  tutor.rankingScore = bayesianRankingScore(avgRating, ratingCount);
+}
+
+export function recomputeAllTutorRatings(database: Database) {
+  for (const user of database.users) {
+    recomputeTutorRating(database, user.id);
+  }
+}
+
+function normalizeDatabase(database: Database) {
+  let changed = false;
+  if (!Array.isArray(database.ratings)) {
+    database.ratings = [];
+    changed = true;
+  }
+  for (const user of database.users) {
+    if (
+      typeof user.avgRating !== "number" ||
+      typeof user.ratingCount !== "number" ||
+      typeof user.rankingScore !== "number"
+    ) {
+      changed = true;
+    }
+  }
+  const before = JSON.stringify(
+    database.users.map((user) => [user.avgRating, user.ratingCount, user.rankingScore])
+  );
+  recomputeAllTutorRatings(database);
+  const after = JSON.stringify(
+    database.users.map((user) => [user.avgRating, user.ratingCount, user.rankingScore])
+  );
+  return changed || before !== after;
+}
+
 function readDatabaseFromDisk(): Database {
   if (!existsSync(RUNTIME_FILE)) return createSeedDatabase();
   try {
     const parsed = JSON.parse(readFileSync(RUNTIME_FILE, "utf8")) as Database;
-    if (parsed.version !== 1 || !Array.isArray(parsed.users) || !Array.isArray(parsed.requests) || !Array.isArray(parsed.messages)) {
+    if (
+      parsed.version !== 1 ||
+      !Array.isArray(parsed.users) ||
+      !Array.isArray(parsed.requests) ||
+      !Array.isArray(parsed.messages)
+    ) {
       return createSeedDatabase();
     }
+    if (!Array.isArray(parsed.ratings)) parsed.ratings = [];
     return parsed;
   } catch {
     return createSeedDatabase();
@@ -365,10 +592,13 @@ export function getDatabase() {
   if (!globalDatabase.__tuitmeDatabase) {
     globalDatabase.__tuitmeDatabase = readDatabaseFromDisk();
   }
-  if (purgeExpiredMessages(globalDatabase.__tuitmeDatabase)) {
-    persistDatabase(globalDatabase.__tuitmeDatabase);
+  const database = globalDatabase.__tuitmeDatabase;
+  const ratingsChanged = normalizeDatabase(database);
+  const messagesChanged = purgeExpiredMessages(database);
+  if (ratingsChanged || messagesChanged) {
+    persistDatabase(database);
   }
-  return globalDatabase.__tuitmeDatabase;
+  return database;
 }
 
 export function resetDatabase() {

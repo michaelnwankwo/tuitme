@@ -61,6 +61,21 @@ assert.ok(result.data.tutors.every((tutor) => tutor.verificationStatus === "veri
 assert.ok(result.data.tutors.every((tutor) => !("email" in tutor) && !("matricNo" in tutor)));
 pass("Discovery excludes email and matric ID from public profiles");
 
+result = await request("/api/tutors");
+expectStatus(result.status, 200, "Top-rated tutor ranking is available", result.data);
+const rankingScores = result.data.tutors.map((tutor) => tutor.rankingScore);
+assert.deepEqual(
+  rankingScores,
+  [...rankingScores].sort((a, b) => b - a),
+  "Tutors are sorted by Bayesian ranking score descending"
+);
+const topRated = result.data.tutors[0];
+assert.equal(topRated.fullName, "Chidi Nwosu");
+assert.ok(topRated.ratingCount >= 3);
+assert.ok(topRated.rankingScore > result.data.tutors.find((tutor) => tutor.fullName === "Zainab Bello").rankingScore);
+assert.ok(result.data.tutors.filter((tutor) => tutor.ratingCount === 0).every((tutor) => tutor.rankingScore === 4.6));
+pass("Consistent tutors rank first and unrated tutors keep the New baseline");
+
 result = await request("/api/hall");
 expectStatus(result.status, 200, "Weekly Study Hall loads", result.data);
 assert.ok(result.data.messages.some((message) => message.isPinned));
@@ -200,6 +215,75 @@ pass("Requester sees tutor contact only after acceptance");
 result = await request("/api/requests", { method: "PATCH", body: { id: matchId, action: "complete" } });
 expectStatus(result.status, 200, "Accepted session can be completed", result.data);
 assert.equal(result.data.request.status, "completed");
+
+// Completed-session ratings: authentic, unique, and reflected in ranking.
+result = await request(`/api/ratings?tutorId=${chidi.id}`);
+expectStatus(result.status, 200, "Tutor rating summary is readable", result.data);
+const ratingsBefore = result.data.summary.ratingCount;
+
+result = await request("/api/ratings", {
+  method: "POST",
+  body: { requestId: matchId, stars: 6, note: "Too many stars" }
+});
+expectStatus(result.status, 400, "Rating rejects stars outside 1-5", result.data);
+
+result = await request("/api/ratings", {
+  method: "POST",
+  body: { requestId: matchId, stars: 5, note: "Clear explanations and great past-question practice." }
+});
+expectStatus(result.status, 201, "Requester can rate a completed session", result.data);
+assert.equal(result.data.rating.stars, 5);
+assert.equal(result.data.rating.requestId, matchId);
+assert.equal(result.data.summary.ratingCount, ratingsBefore + 1);
+
+result = await request("/api/ratings", {
+  method: "POST",
+  body: { requestId: matchId, stars: 4, note: "Duplicate attempt" }
+});
+expectStatus(result.status, 409, "One rating per completed session is enforced", result.data);
+
+result = await request(`/api/ratings?tutorId=${chidi.id}`);
+expectStatus(result.status, 200, "Rating summary refreshes after submission", result.data);
+assert.equal(result.data.summary.ratingCount, ratingsBefore + 1);
+assert.ok(result.data.summary.avgRating >= 1 && result.data.summary.avgRating <= 5);
+assert.ok(result.data.summary.rankingScore > 0 && result.data.summary.rankingScore <= 5);
+assert.ok(result.data.ratings.some((rating) => rating.requestId === matchId));
+pass("Tutor summary and recent feedback include the new rating");
+
+result = await request("/api/requests");
+const ratedRequest = result.data.requests.find((request) => request.id === matchId);
+assert.equal(ratedRequest.rating.stars, 5);
+assert.equal(ratedRequest.rating.note, "Clear explanations and great past-question practice.");
+pass("Student can view the submitted rating on the completed session");
+
+result = await request("/api/requests", { method: "POST", body: requestPayload });
+expectStatus(result.status, 201, "Student can request another session", result.data);
+const pendingMatchId = result.data.request.id;
+result = await request("/api/ratings", {
+  method: "POST",
+  body: { requestId: pendingMatchId, stars: 5, note: "Too early" }
+});
+expectStatus(result.status, 409, "Pending sessions cannot be rated before completion", result.data);
+
+result = await request("/api/auth/login", {
+  method: "POST",
+  body: { email: "chidi@tuitme.app", password: "DemoPass123!" }
+});
+expectStatus(result.status, 200, "Seeded tutor can sign in for rating authorization check", result.data);
+result = await request("/api/ratings", {
+  method: "POST",
+  body: { requestId: matchId, stars: 5, note: "Self-rating attempt" }
+});
+expectStatus(result.status, 403, "Tutor cannot rate their own session as the student", result.data);
+
+result = await request("/api/auth/login", {
+  method: "POST",
+  body: { email: testEmail, password: registration.password }
+});
+expectStatus(result.status, 200, "Requester signs back in after rating checks", result.data);
+
+result = await request("/api/ratings", { authenticated: false });
+expectStatus(result.status, 401, "Anonymous visitors cannot read ratings", result.data);
 
 result = await request("/api/requests", { method: "PATCH", body: { id: matchId, action: "accept" } });
 expectStatus(result.status, 409, "Completed request cannot transition back to accepted", result.data);

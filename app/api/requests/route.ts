@@ -37,7 +37,8 @@ export function buildMatchRequestView(
           email: counterpartUser.email,
           campusSpot: counterpartUser.campusSpot
         }
-      : null
+      : null,
+    rating: database.ratings.find((rating) => rating.requestId === match.id) || null
   };
 }
 

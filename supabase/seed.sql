@@ -1,20 +1,59 @@
--- TuitMe seed data. Run after the initial migration in a Supabase SQL editor.
+-- TuitMe demo seed. Run after BOTH migrations, preferably in a disposable
+-- Supabase project or the Dashboard SQL Editor. Never use these known passwords
+-- for real production users.
 -- Demo password for every seeded auth user: DemoPass123!
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password,
   email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+  confirmation_token, email_change, email_change_token_new,
+  email_change_token_current, recovery_token, reauthentication_token,
   created_at, updated_at
 )
 values
-  ('00000000-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'demo@tuitme.app', crypt('DemoPass123!', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Adaeze Okafor"}', now(), now()),
-  ('00000000-0000-4000-8000-000000000002', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'chidi@tuitme.app', crypt('DemoPass123!', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Chidi Nwosu"}', now(), now()),
-  ('00000000-0000-4000-8000-000000000003', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'zainab@tuitme.app', crypt('DemoPass123!', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Zainab Bello"}', now(), now()),
-  ('00000000-0000-4000-8000-000000000004', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'tunde@tuitme.app', crypt('DemoPass123!', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Tunde Adeyemi"}', now(), now()),
-  ('00000000-0000-4000-8000-000000000005', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'amara@tuitme.app', crypt('DemoPass123!', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Amara Eze"}', now(), now()),
-  ('00000000-0000-4000-8000-000000000006', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'david@tuitme.app', crypt('DemoPass123!', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"David Mensah"}', now(), now()),
-  ('00000000-0000-4000-8000-000000000007', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'admin@tuitme.app', crypt('DemoPass123!', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"TuitMe Campus Team"}', now(), now())
+  ('00000000-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'demo@tuitme.app', crypt('DemoPass123!', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Adaeze Okafor"}', '', '', '', '', '', '', now(), now()),
+  ('00000000-0000-4000-8000-000000000002', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'chidi@tuitme.app', crypt('DemoPass123!', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Chidi Nwosu"}', '', '', '', '', '', '', now(), now()),
+  ('00000000-0000-4000-8000-000000000003', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'zainab@tuitme.app', crypt('DemoPass123!', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Zainab Bello"}', '', '', '', '', '', '', now(), now()),
+  ('00000000-0000-4000-8000-000000000004', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'tunde@tuitme.app', crypt('DemoPass123!', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Tunde Adeyemi"}', '', '', '', '', '', '', now(), now()),
+  ('00000000-0000-4000-8000-000000000005', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'amara@tuitme.app', crypt('DemoPass123!', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Amara Eze"}', '', '', '', '', '', '', now(), now()),
+  ('00000000-0000-4000-8000-000000000006', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'david@tuitme.app', crypt('DemoPass123!', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"David Mensah"}', '', '', '', '', '', '', now(), now()),
+  ('00000000-0000-4000-8000-000000000007', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'admin@tuitme.app', crypt('DemoPass123!', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"TuitMe Campus Team"}', '', '', '', '', '', '', now(), now())
 on conflict (id) do nothing;
+
+-- Recent Supabase Auth versions require an email identity for password login.
+-- provider_id is the Auth user UUID rendered as text for the email provider.
+insert into auth.identities (
+  id, user_id, provider_id, identity_data, provider,
+  last_sign_in_at, created_at, updated_at
+)
+select
+  u.id,
+  u.id,
+  u.id::text,
+  jsonb_build_object(
+    'sub', u.id::text,
+    'email', u.email,
+    'email_verified', true,
+    'phone_verified', false
+  ),
+  'email',
+  now(),
+  now(),
+  now()
+from auth.users u
+where u.id in (
+  '00000000-0000-4000-8000-000000000001',
+  '00000000-0000-4000-8000-000000000002',
+  '00000000-0000-4000-8000-000000000003',
+  '00000000-0000-4000-8000-000000000004',
+  '00000000-0000-4000-8000-000000000005',
+  '00000000-0000-4000-8000-000000000006',
+  '00000000-0000-4000-8000-000000000007'
+)
+and not exists (
+  select 1 from auth.identities i
+  where i.provider = 'email' and i.provider_id = u.id::text
+);
 
 insert into public.profiles (
   id, full_name, matric_no, institution, department, level, role,
@@ -42,7 +81,25 @@ insert into public.match_requests (
 values
   ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', 'MTH 201', 'Integration by parts', 'online', 'I understand the basics but keep getting stuck on choosing u and dv. Could we work through two past questions?', current_date + 2, '15:00', 60, 'pending', '', now() - interval '35 minutes'),
   ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003', 'ECO 202', 'Elasticity and market equilibrium', 'in_person', 'I would like to prepare for next week''s quiz with a focused review.', current_date + 1, '12:30', 45, 'accepted', 'See you at the reading room. Bring the tutorial sheet.', now() - interval '1 day'),
-  ('10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000001', 'CSC 201', 'Pointers and memory diagrams', 'study_group', 'Could you help our study group visualize pointers before the lab test?', current_date - 2, '16:00', 90, 'completed', 'Great session — the group has a much clearer picture now.', now() - interval '4 days')
+  ('10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000001', 'CSC 201', 'Pointers and memory diagrams', 'study_group', 'Could you help our study group visualize pointers before the lab test?', current_date - 2, '16:00', 90, 'completed', 'Great session — the group has a much clearer picture now.', now() - interval '4 days'),
+  ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000002', 'CSC 301', 'Trees and graph traversal', 'online', 'I need a clearer way to trace recursive tree traversals.', current_date - 9, '14:00', 60, 'completed', 'We traced each call stack until the recursion felt natural.', now() - interval '12 days'),
+  ('10000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000002', 'MTH 201', 'Integration by parts', 'online', 'Could we work through two past questions before the quiz?', current_date - 15, '11:00', 60, 'completed', 'Focused and practical — you asked exactly the right questions.', now() - interval '18 days'),
+  ('10000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000002', 'PHY 101', 'Vectors and free-body diagrams', 'in_person', 'I would like to practise drawing clean free-body diagrams.', current_date - 21, '10:00', 75, 'completed', 'Good progress. Keep labelling every force before solving.', now() - interval '24 days'),
+  ('10000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000003', 'ACC 201', 'Trial balance corrections', 'in_person', 'Can we reconcile a practice trial balance together?', current_date - 6, '13:00', 60, 'completed', 'You caught the transposition error quickly. Well done.', now() - interval '8 days'),
+  ('10000000-0000-4000-8000-000000000008', '00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000003', 'BUS 204', 'Market structures', 'study_group', 'Our study group wants a simple comparison of the four market structures.', current_date - 12, '16:30', 90, 'completed', 'The comparison table made the differences stick. Thank you.', now() - interval '16 days'),
+  ('10000000-0000-4000-8000-000000000009', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'CSC 301', 'Past questions walkthrough', 'online', 'Could we walk through two past exam questions on data structures?', current_date - 3, '17:00', 60, 'completed', 'Excellent session — your explanations were clear and calm.', now() - interval '60 hours')
+on conflict (id) do nothing;
+
+insert into public.session_ratings (
+  id, request_id, reviewer_id, tutor_id, stars, note, created_at
+)
+values
+  ('30000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000001', 5, 'Adaeze made pointers finally click. The memory diagrams were exactly what our group needed.', now() - interval '70 hours'),
+  ('30000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000002', 5, 'Chidi traced every recursive call until I could do it on my own. Patient and precise.', now() - interval '10 days'),
+  ('30000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000002', 5, 'The past-question practice was focused and practical. I walked in nervous and left confident.', now() - interval '16 days'),
+  ('30000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000002', 5, 'Clear free-body diagrams and a calm pace. I finally stopped mixing up tension and weight.', now() - interval '22 days'),
+  ('30000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000003', 5, 'Zainab is patient and organised. The ledger corrections finally make sense.', now() - interval '6 days'),
+  ('30000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000008', '00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000003', 5, 'The market-structures comparison was simple and memorable. Great study-group energy.', now() - interval '14 days')
 on conflict (id) do nothing;
 
 insert into public.general_messages (

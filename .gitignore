@@ -3,7 +3,9 @@ node_modules/
 out/
 .DS_Store
 *.log
-.env*.local
+.env
+.env.*
+!.env.example
 data/runtime.json
 data/runtime.tmp.json
 next-env.d.ts

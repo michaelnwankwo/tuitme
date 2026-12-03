@@ -45,10 +45,11 @@ export async function GET(request: Request) {
         completedSessions: completedSessionCount(database, user.id)
       }))
       .sort((a, b) => {
+        // Bayesian top-rated ranking first, then proven volume, availability,
+        // completed sessions, and a stable alphabetical fallback.
+        if (a.rankingScore !== b.rankingScore) return b.rankingScore - a.rankingScore;
+        if (a.ratingCount !== b.ratingCount) return b.ratingCount - a.ratingCount;
         if (a.isAvailable !== b.isAvailable) return a.isAvailable ? -1 : 1;
-        const aExact = subject && a.subjects.includes(subject) ? 1 : 0;
-        const bExact = subject && b.subjects.includes(subject) ? 1 : 0;
-        if (aExact !== bExact) return bExact - aExact;
         if (a.completedSessions !== b.completedSessions) {
           return b.completedSessions - a.completedSessions;
         }

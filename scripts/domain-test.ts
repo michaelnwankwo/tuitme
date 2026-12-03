@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import {
+  bayesianRankingScore,
   countdownParts,
   currentWeekStart,
+  formatRatingAverage,
   isValidMatric,
   nextWeeklyReset,
   normalizeMatric
@@ -57,5 +59,20 @@ pass("Every reset is strictly future and lands on Monday 00:00 WAT");
 assert.deepEqual(countdownParts(90061000), { days: 1, hours: 1, minutes: 1, seconds: 1 });
 assert.deepEqual(countdownParts(-500), { days: 0, hours: 0, minutes: 0, seconds: 0 });
 pass("Countdown formatting handles normal and expired intervals");
+
+assert.equal(bayesianRankingScore(0, 0), 4.6);
+assert.equal(bayesianRankingScore(5, 1), 4.7);
+assert.equal(bayesianRankingScore(5, 3), 4.8);
+assert.equal(bayesianRankingScore(4.8, 5), 4.725);
+pass("Bayesian score applies the 4.6 baseline and confidence weight of 3");
+
+assert.ok(bayesianRankingScore(4.9, 25) > bayesianRankingScore(5, 1));
+assert.ok(bayesianRankingScore(5, 3) > bayesianRankingScore(5, 1));
+assert.ok(bayesianRankingScore(4.5, 1) < bayesianRankingScore(0, 0));
+pass("Consistent highly rated tutors outrank a single 5.0 review");
+
+assert.equal(formatRatingAverage(4.75), "4.8");
+assert.equal(formatRatingAverage(5), "5.0");
+pass("Rating averages format to one calm decimal place");
 
 console.log(`\n${checks} domain checks passed.`);

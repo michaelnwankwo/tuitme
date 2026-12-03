@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
   BadgeCheck,
   BookOpenCheck,
@@ -25,14 +25,18 @@ import type {
   CampusRole,
   MeetupMode,
   RateType,
+  RatingSummary as RatingSummaryData,
+  SessionRatingView,
   UserProfile
 } from "@/lib/types";
 import {
   formatCourseCode,
   formatNaira,
+  formatRatingAverage,
   isDemoMatric,
   meetupLabels,
   normalizeMatric,
+  relativeTime,
   roleLabel
 } from "@/lib/utils";
 import {
@@ -44,9 +48,12 @@ import {
   Input,
   PageHeading,
   Select,
+  Skeleton,
   Textarea,
   VerificationBadge
 } from "./ui";
+import { api } from "@/lib/client/api";
+import { RatingSummary, StarRow } from "./stars";
 
 const courseCatalog = [
   "ACC 101", "ACC 201", "BIO 202", "BCH 301", "BUS 204", "CHM 201",
@@ -384,6 +391,8 @@ export function Profile({
             </div>
           </Card>
 
+          {tutorEnabled ? <TutorRatingCard user={user} /> : null}
+
           <Card className="p-5">
             <div className="flex items-center justify-between">
               <div>
@@ -413,5 +422,112 @@ export function Profile({
         </div>
       </div>
     </div>
+  );
+}
+
+
+interface RatingsResponse {
+  summary: RatingSummaryData;
+  ratings: SessionRatingView[];
+}
+
+function TutorRatingCard({ user }: { user: UserProfile }) {
+  const [summary, setSummary] = useState<RatingSummaryData>({
+    avgRating: user.avgRating,
+    ratingCount: user.ratingCount,
+    rankingScore: user.rankingScore
+  });
+  const [ratings, setRatings] = useState<SessionRatingView[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadToken, setReloadToken] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void Promise.resolve().then(() => {
+      setLoading(true);
+      setError("");
+    });
+    api<RatingsResponse>("/api/ratings", { signal: controller.signal })
+      .then((data) => {
+        setSummary(data.summary);
+        setRatings(data.ratings);
+      })
+      .catch((caught) => {
+        if (!controller.signal.aborted) {
+          setError(caught instanceof Error ? caught.message : "Could not load your ratings.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [user.id, user.updatedAt, reloadToken]);
+
+  return (
+    <Card className="p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-burgundy-700">Reputation</p>
+          <h2 className="mt-1 font-editorial text-xl">Rating summary</h2>
+        </div>
+        <RatingSummary avgRating={summary.avgRating} ratingCount={summary.ratingCount} />
+      </div>
+
+      <div className="mt-4 flex items-end gap-3">
+        <p className="font-editorial text-4xl text-burgundy-800">
+          {summary.ratingCount ? formatRatingAverage(summary.avgRating) : "—"}
+        </p>
+        <div className="pb-1">
+          <StarRow value={Math.round(summary.avgRating)} />
+          <p className="mt-1 text-[10px] text-stonewarm">
+            {summary.ratingCount
+              ? `${summary.ratingCount} completed-${summary.ratingCount === 1 ? "session" : "sessions"} rating${
+                  summary.ratingCount === 1 ? "" : "s"
+                }`
+              : "No ratings yet"}
+          </p>
+        </div>
+      </div>
+      <p className="mt-3 text-[11px] leading-5 text-stonewarm">
+        Top-rated ranking uses a Bayesian score so a single review cannot outweigh consistent great sessions.
+      </p>
+
+      <div className="mt-5 border-t border-line pt-4">
+        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-stonewarm">Recent feedback</p>
+        {loading ? (
+          <div className="mt-3 space-y-2">
+            <Skeleton className="h-16" />
+            <Skeleton className="h-16" />
+          </div>
+        ) : error ? (
+          <div className="mt-3">
+            <p className="text-xs leading-5 text-red-700">{error}</p>
+            <Button size="sm" variant="secondary" className="mt-2" onClick={() => setReloadToken((value) => value + 1)}>
+              Try again
+            </Button>
+          </div>
+        ) : ratings.length ? (
+          <ul className="mt-3 space-y-3">
+            {ratings.map((rating) => (
+              <li key={rating.id} className="rounded-xl border border-line bg-canvas p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="truncate text-xs font-semibold">{rating.reviewer.fullName}</p>
+                  <StarRow value={rating.stars} />
+                </div>
+                {rating.note ? <p className="mt-1.5 text-[11px] leading-5 text-stonewarm">{rating.note}</p> : null}
+                <p className="mt-1.5 text-[10px] text-stonewarm">
+                  {rating.courseCode || "Peer session"} · {relativeTime(rating.createdAt)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 rounded-xl border border-dashed border-line bg-canvas px-3 py-4 text-[11px] leading-5 text-stonewarm">
+            Complete sessions and your students&apos; ratings will appear here.
+          </p>
+        )}
+      </div>
+    </Card>
   );
 }

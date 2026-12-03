@@ -25,6 +25,9 @@ export interface UserProfile {
   hourlyRate: number | null;
   isAvailable: boolean;
   isAdmin: boolean;
+  avgRating: number;
+  ratingCount: number;
+  rankingScore: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -58,12 +61,34 @@ export interface MatchContact {
   campusSpot: string;
 }
 
+export interface SessionRating {
+  id: string;
+  requestId: string;
+  tutorId: string;
+  reviewerId: string;
+  stars: number;
+  note: string;
+  createdAt: string;
+}
+
+export interface SessionRatingView extends SessionRating {
+  reviewer: PublicProfile;
+  courseCode: string;
+}
+
+export interface RatingSummary {
+  avgRating: number;
+  ratingCount: number;
+  rankingScore: number;
+}
+
 export interface MatchRequestView extends MatchRequest {
   requester: PublicProfile;
   tutor: PublicProfile;
   counterpart: PublicProfile;
   direction: "incoming" | "outgoing";
   contact: MatchContact | null;
+  rating: SessionRating | null;
 }
 
 export interface HallMessage {

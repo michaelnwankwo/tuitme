@@ -243,6 +243,22 @@ export function TuitMeApp({ forceIntro = false }: { forceIntro?: boolean }) {
     }
   }
 
+  async function handleRateSession(requestId: string, stars: number, note: string) {
+    const data = await postJson<{ rating: MatchRequestView["rating"] }>("/api/ratings", {
+      requestId,
+      stars,
+      note
+    });
+    setRequests((current) =>
+      current.map((request) =>
+        request.id === requestId ? { ...request, rating: data.rating } : request
+      )
+    );
+    channelRef.current?.postMessage("requests-updated");
+    notify("Thanks — your rating is now part of your tutor's reputation.");
+    void refreshTutors();
+  }
+
   async function handleSessionAction(id: string, action: "accept" | "decline" | "complete" | "cancel") {
     try {
       const data = await patchJson<{ request: MatchRequestView }>("/api/requests", { id, action });
@@ -335,6 +351,7 @@ export function TuitMeApp({ forceIntro = false }: { forceIntro?: boolean }) {
             onAction={handleSessionAction}
             onNavigate={navigate}
             onRefresh={() => void refreshRequests(true)}
+            onRate={handleRateSession}
           />
         ) : null}
         {view === "hall" ? (

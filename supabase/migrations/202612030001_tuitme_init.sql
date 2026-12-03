@@ -429,16 +429,31 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 
 -- Supabase normally runs pg_cron in UTC: Sunday 23:00 UTC = Monday 00:00 WAT.
+-- pg_cron is optional for correctness: RLS always hides expired rows. A missing
+-- or unprivileged extension must not make the core schema migration fail.
 do $$ begin
   if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
-    create extension if not exists pg_cron;
-    if not exists (select 1 from cron.job where jobname = 'tuitme-weekly-hall-purge') then
-      perform cron.schedule(
-        'tuitme-weekly-hall-purge',
-        '0 23 * * 0',
-        'select public.purge_expired_hall_messages()'
-      );
+    begin
+      create extension if not exists pg_cron;
+    exception when others then
+      raise notice 'pg_cron could not be enabled: %. Enable it in Supabase and schedule the purge manually.', sqlerrm;
+    end;
+
+    if exists (select 1 from pg_extension where extname = 'pg_cron') then
+      begin
+        if not exists (select 1 from cron.job where jobname = 'tuitme-weekly-hall-purge') then
+          perform cron.schedule(
+            'tuitme-weekly-hall-purge',
+            '0 23 * * 0',
+            'select public.purge_expired_hall_messages()'
+          );
+        end if;
+      exception when others then
+        raise notice 'pg_cron schedule could not be created: %. Schedule the purge manually.', sqlerrm;
+      end;
     end if;
+  else
+    raise notice 'pg_cron is unavailable. Expired rows stay hidden by RLS; schedule public.purge_expired_hall_messages() with an external trusted scheduler.';
   end if;
 end $$;
 

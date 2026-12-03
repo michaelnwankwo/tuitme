@@ -146,3 +146,23 @@ export function todayInputValue(offsetDays = 0) {
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
+
+/** Bayesian tutor ranking: one great review must not outrank consistent quality. */
+export const RATING_BASELINE = 4.6;
+export const RATING_CONFIDENCE_WEIGHT = 3;
+export const MAX_RATING_NOTE = 200;
+
+export function bayesianRankingScore(avgRating: number, ratingCount: number) {
+  if (!Number.isFinite(avgRating) || !Number.isFinite(ratingCount) || ratingCount <= 0) {
+    return RATING_BASELINE;
+  }
+  const safeAverage = Math.min(5, Math.max(1, avgRating));
+  const score =
+    (ratingCount * safeAverage + RATING_CONFIDENCE_WEIGHT * RATING_BASELINE) /
+    (ratingCount + RATING_CONFIDENCE_WEIGHT);
+  return Math.round(score * 10000) / 10000;
+}
+
+export function formatRatingAverage(value: number) {
+  return (Math.round(value * 10) / 10).toFixed(1);
+}

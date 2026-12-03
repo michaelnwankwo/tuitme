@@ -28,6 +28,7 @@ import {
   StatusBadge,
   VerificationBadge
 } from "./ui";
+import { RatingSummary } from "./stars";
 import type { ActiveMode, MatchRequestView, TutorCard, UserProfile } from "@/lib/types";
 import {
   countdownParts,
@@ -216,6 +217,9 @@ export function Dashboard({
                   <div>
                     <p className="font-semibold">{user.fullName}</p>
                     <p className="mt-1 text-xs text-stonewarm">{user.department} · {user.level}</p>
+                    <div className="mt-1.5">
+                      <RatingSummary avgRating={user.avgRating} ratingCount={user.ratingCount} />
+                    </div>
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
@@ -323,6 +327,9 @@ function CompactTutorCard({ tutor, onRequest }: { tutor: TutorCard; onRequest: (
             <VerificationBadge verified compact />
           </div>
           <p className="mt-1 truncate text-xs text-stonewarm">{tutor.department} · {tutor.level}</p>
+          <div className="mt-1.5">
+            <RatingSummary avgRating={tutor.avgRating} ratingCount={tutor.ratingCount} />
+          </div>
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-1.5">

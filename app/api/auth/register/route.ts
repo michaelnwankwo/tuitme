@@ -57,6 +57,9 @@ export async function POST(request: Request) {
       hourlyRate: null,
       isAvailable: role !== "student",
       isAdmin: false,
+      avgRating: 0,
+      ratingCount: 0,
+      rankingScore: 4.6,
       createdAt: now,
       updatedAt: now,
       passwordHash: hashPassword(password)

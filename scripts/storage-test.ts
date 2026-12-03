@@ -56,7 +56,19 @@ console.log("[PASS] Expired rows are permanently deleted from persisted storage,
 resetDatabase();
 const reset = JSON.parse(readFileSync(runtimePath, "utf8"));
 assert.equal(reset.users.length, 7);
-assert.equal(reset.requests.length, 3);
+assert.equal(reset.requests.length, 9);
 assert.equal(reset.messages.length, 6);
-console.log("[PASS] Runtime resets to the complete seed dataset after storage testing");
+assert.equal(reset.ratings.length, 6);
+const topRated = reset.users.find(
+  (user: { id: string }) => user.id === "00000000-0000-4000-8000-000000000002"
+);
+assert.equal(topRated.ratingCount, 3);
+assert.equal(topRated.avgRating, 5);
+assert.equal(topRated.rankingScore, 4.8);
+const unrated = reset.users.find(
+  (user: { id: string }) => user.id === "00000000-0000-4000-8000-000000000004"
+);
+assert.equal(unrated.ratingCount, 0);
+assert.equal(unrated.rankingScore, 4.6);
+console.log("[PASS] Runtime resets to the complete seed dataset with rating summaries");
 console.log("\n3 storage checks passed.");

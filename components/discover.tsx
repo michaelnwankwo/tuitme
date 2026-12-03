@@ -18,10 +18,16 @@ import {
   X
 } from "lucide-react";
 import { api } from "@/lib/client/api";
-import type { MeetupMode, TutorCard } from "@/lib/types";
+import type {
+  MeetupMode,
+  RatingSummary as RatingSummaryData,
+  SessionRatingView,
+  TutorCard
+} from "@/lib/types";
 import {
   formatNaira,
   meetupLabels,
+  relativeTime,
   shortMeetupLabels
 } from "@/lib/utils";
 import {
@@ -37,6 +43,7 @@ import {
   Skeleton,
   VerificationBadge
 } from "./ui";
+import { RatingSummary, StarRow } from "./stars";
 
 interface TutorsResponse {
   tutors: TutorCard[];
@@ -289,6 +296,9 @@ function TutorCardView({ tutor, onView, onRequest }: { tutor: TutorCard; onView:
             <h2 className="truncate text-sm font-semibold">{tutor.fullName}</h2>
             <VerificationBadge verified compact />
           </div>
+          <div className="mt-1.5">
+            <RatingSummary avgRating={tutor.avgRating} ratingCount={tutor.ratingCount} />
+          </div>
           <p className="mt-1 truncate text-xs text-stonewarm">{tutor.department}</p>
           <p className="mt-0.5 text-[11px] text-stonewarm">{tutor.level} · {tutor.institution}</p>
         </div>
@@ -342,6 +352,9 @@ function TutorProfile({ tutor }: { tutor: TutorCard }) {
             <Badge tone="rose">{tutor.rateType === "free" ? "Free peer help" : tutor.hourlyRate ? `${formatNaira(tutor.hourlyRate)}/hour` : "Custom rate"}</Badge>
             <Badge tone="neutral"><Check className="h-3 w-3" /> {tutor.completedSessions} completed</Badge>
           </div>
+          <div className="mt-3">
+            <RatingSummary avgRating={tutor.avgRating} ratingCount={tutor.ratingCount} />
+          </div>
         </div>
       </div>
 
@@ -353,6 +366,8 @@ function TutorProfile({ tutor }: { tutor: TutorCard }) {
           <div className="mt-3 flex flex-wrap gap-2">
             {tutor.subjects.length ? tutor.subjects.map((subject) => <Badge key={subject} tone="rose" className="px-3 py-1.5">{subject}</Badge>) : <p className="text-sm text-stonewarm">Ask about available subjects in your request.</p>}
           </div>
+          <h4 className="mt-6 text-xs font-bold uppercase tracking-[0.14em] text-burgundy-700">Recent student feedback</h4>
+          <TutorFeedback tutorId={tutor.id} />
         </div>
         <div className="rounded-2xl border border-line bg-canvas p-4">
           <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-burgundy-700">Session preferences</h4>
@@ -382,5 +397,81 @@ function TutorProfile({ tutor }: { tutor: TutorCard }) {
         <p className="text-xs leading-5 text-burgundy-900"><strong>A good request is specific.</strong> Mention the topic, what you have tried, and what you would like to walk away understanding.</p>
       </div>
     </div>
+  );
+}
+
+
+interface RatingsResponse {
+  summary: RatingSummaryData;
+  ratings: SessionRatingView[];
+}
+
+function TutorFeedback({ tutorId }: { tutorId: string }) {
+  const [ratings, setRatings] = useState<SessionRatingView[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void Promise.resolve().then(() => {
+      setLoading(true);
+      setError("");
+    });
+    api<RatingsResponse>(`/api/ratings?tutorId=${encodeURIComponent(tutorId)}`, {
+      signal: controller.signal
+    })
+      .then((data) => setRatings(data.ratings))
+      .catch((caught) => {
+        if (!controller.signal.aborted) {
+          setError(caught instanceof Error ? caught.message : "Could not load feedback.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [tutorId]);
+
+  if (loading) {
+    return (
+      <div className="mt-3 space-y-2">
+        <Skeleton className="h-16" />
+        <Skeleton className="h-16" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return <p className="mt-3 text-xs leading-5 text-red-700">{error}</p>;
+  }
+
+  if (!ratings.length) {
+    return (
+      <p className="mt-3 rounded-xl border border-dashed border-line bg-canvas px-4 py-4 text-xs leading-5 text-stonewarm">
+        No written feedback yet. Completed-session ratings will appear here.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="mt-3 space-y-3">
+      {ratings.map((rating) => (
+        <li key={rating.id} className="rounded-xl border border-line bg-canvas p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Avatar name={rating.reviewer.fullName} size="sm" />
+              <div>
+                <p className="text-xs font-semibold">{rating.reviewer.fullName}</p>
+                <p className="text-[10px] text-stonewarm">
+                  {rating.courseCode || "Peer session"} · {relativeTime(rating.createdAt)}
+                </p>
+              </div>
+            </div>
+            <StarRow value={rating.stars} />
+          </div>
+          {rating.note ? <p className="mt-2 text-xs leading-5 text-stonewarm">{rating.note}</p> : null}
+        </li>
+      ))}
+    </ul>
   );
 }
